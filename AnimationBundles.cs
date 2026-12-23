@@ -40,6 +40,9 @@ internal static class AnimationBundles
     private static Object[] _simpleClips;
     private static Object[] _spiritClips;
 
+    // The controller resolves its clips through these bundles, so they stay loaded.
+    private static readonly List<AssetBundle> _loadedBundles = new();
+
     public static RuntimeAnimatorController OldController { get; private set; }
 
     public static bool Loaded => OldController != null;
@@ -73,6 +76,9 @@ internal static class AnimationBundles
                 return;
             }
 
+            // The controller holds 1300+ external clip references into these three bundles
+            // (AssetBundle dependency list). They have to stay loaded while the controller
+            // is loaded, or the controller binds no clips: no animation and no root motion.
             _characterClips = LoadClips(clipsPath, "character animations");
 
             if (BundlePaths.TryGetValue(SimpleCharacterAnimationsKey, out var simplePath))
@@ -93,6 +99,8 @@ internal static class AnimationBundles
                 return;
             }
 
+            _loadedBundles.Add(controllerBundle);
+
             foreach (var asset in controllerBundle.LoadAllAssets(typeof(RuntimeAnimatorController)))
             {
                 if (asset != null && string.Equals(asset.name, "Player_anim_controller", StringComparison.OrdinalIgnoreCase))
@@ -108,23 +116,20 @@ internal static class AnimationBundles
                 return;
             }
 
-            Plugin.LogSource.LogInfo("Loaded the old animation controller and clips into memory.");
+            var boundClips = OldController.animationClips;
+
+            Plugin.LogSource.LogInfo(
+                $"Loaded the old animation controller and clips into memory ({boundClips?.Length ?? 0} clips bound to the controller).");
+
+            if (boundClips == null || boundClips.Length == 0)
+            {
+                Plugin.LogSource.LogError(
+                    "The old controller reports no animation clips. Its dependency bundles did not resolve, so it cannot animate or move the character.");
+            }
         }
         catch (Exception ex)
         {
             Plugin.LogSource.LogError($"Failed to load the old animation set: {ex}");
-        }
-        finally
-        {
-            // The assets are referenced by the controller now, so the bundle headers can go.
-            try
-            {
-                controllerBundle?.Unload(false);
-            }
-            catch (Exception ex)
-            {
-                Plugin.LogSource.LogWarning($"Could not release the old animation bundle headers: {ex.Message}");
-            }
         }
     }
 
@@ -138,11 +143,13 @@ internal static class AnimationBundles
             return null;
         }
 
+        // Deliberately never unloaded: the controller resolves its clips through these
+        // bundles for the whole session.
+        _loadedBundles.Add(bundle);
+
         var clips = bundle.LoadAllAssets(typeof(AnimationClip));
 
         Plugin.LogSource.LogInfo($"Loaded {clips?.Length ?? 0} {label} clips.");
-
-        bundle.Unload(false);
 
         return clips;
     }
