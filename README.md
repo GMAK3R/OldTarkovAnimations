@@ -44,6 +44,12 @@ The bundles are the same ones the 4.1.6 release ships. They are 2018.4 asset bun
 
 `NostalgiaMode` can be flipped in game with Configuration Manager. The remote players update on the next sync tick; your own body is swapped immediately, but for a clean look enter the next raid.
 
+## Troubleshooting
+
+* **The character cannot move with the old animation set on.** The movement states have to be rebuilt from the swapped animator's state behaviours (the 4.1 addon did this too). 6.0.1 rebuilds them on spawn and after any controller change; if that fails, it reverts the local player to the vanilla controller instead of leaving them stuck. Check `BepInEx/LogOutput.log` for `[NostalgiaMode]` lines.
+* **`Could not rebuild the movement states from the old animator`.** The 2018 animation bundles did not bind on Unity 6. Rebuild them with Unity `6000.5.7f1`; until then the addon falls back to vanilla animations for that raid.
+* **Co-op players still look vanilla.** The other clients need this addon and the sync server. The client publishes every `Fika/SyncIntervalSeconds` (60 s by default).
+
 ## Building
 
 You need the .NET 10 SDK. The game assemblies come from NuGet.

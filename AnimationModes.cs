@@ -1,6 +1,7 @@
 using Comfort.Common;
 using EFT;
 using Il2CppInterop.Runtime;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -19,6 +20,10 @@ internal static class AnimationModes
 
     private static bool? _originalUseBodyFastAnimator;
     private static bool? _originalUseSpiritPlayer;
+    private static float _nextForcedLocalFix;
+    private static Player _verifiedLocalPlayer;
+    private static Player _attemptedLocalPlayer;
+    private static int _failedStateRebuilds;
 
     public static void SetEnabled(bool enabled, bool live)
     {
@@ -35,7 +40,7 @@ internal static class AnimationModes
 
         if (live)
         {
-            ApplyToAll(force: true);
+            ApplyToAll(force: true, refreshState: true);
         }
 
         Plugin.LogSource.LogInfo($"[NostalgiaMode] {(Enabled ? "ENABLED" : "DISABLED")}{(live ? ", swapped live player controllers." : string.Empty)}");
@@ -77,7 +82,12 @@ internal static class AnimationModes
         return !string.IsNullOrEmpty(profileId) && AnimationSync.GetRemoteOldMode(profileId);
     }
 
-    public static void Apply(Player player, bool force = false)
+    /// <summary>
+    /// Swaps the controller and makes the animator rebuild its state machine behaviours.
+    /// <paramref name="refreshState"/> also rebuilds the movement-state table, which is
+    /// required whenever the player already has a live MovementContext.
+    /// </summary>
+    public static void Apply(Player player, bool force = false, bool refreshState = false)
     {
         if (player == null)
         {
@@ -106,33 +116,23 @@ internal static class AnimationModes
                 return;
             }
 
-            if (animator.runtimeAnimatorController == desired && !force)
+            var changed = animator.runtimeAnimatorController != desired;
+
+            if (!changed && !force)
             {
                 return;
             }
 
             animator.runtimeAnimatorController = desired;
 
-            try
-            {
-                animator.RebindBones();
-            }
-            catch
-            {
-                // Some animator implementations are already bound.
-            }
-
-            try
-            {
-                animator.Reset();
-                animator.speed = 1f;
-            }
-            catch (Exception ex)
-            {
-                Plugin.LogSource.LogWarning($"Could not reset the swapped animator: {ex.Message}");
-            }
-
+            RebindAnimator(animator);
+            ResetPlayerAnimatorCaches(player);
             ResetLayerWeights(animator, useOld);
+
+            if (refreshState && IsLocalPlayer(player))
+            {
+                RebuildMovementStates(player);
+            }
 
             if (Plugin.DiagnosticsLog.Value)
             {
@@ -146,11 +146,121 @@ internal static class AnimationModes
         }
     }
 
-    public static void ApplyToAll(bool force)
+    public static void ApplyToAll(bool force, bool refreshState = false)
     {
         foreach (var player in GetPlayers())
         {
-            Apply(player, force);
+            Apply(player, force, refreshState && IsLocalPlayer(player));
+        }
+    }
+
+    /// <summary>
+    /// Keeps the local player on the old controller and makes sure its movement states were
+    /// built from that controller. A controller the states were not built from leaves the
+    /// player unable to move, which is why this is checked once per spawn and after any
+    /// detected controller change.
+    /// </summary>
+    public static void EnsureLocalPlayerController()
+    {
+        if (!Enabled || Time.realtimeSinceStartup < _nextForcedLocalFix)
+        {
+            return;
+        }
+
+        try
+        {
+            if (!Singleton<GameWorld>.Instantiated)
+            {
+                _verifiedLocalPlayer = null;
+                return;
+            }
+
+            var player = Singleton<GameWorld>.Instance.MainPlayer;
+
+            if (player == null || !ShouldUseOld(player))
+            {
+                return;
+            }
+
+            var animator = player.BodyAnimatorCommon;
+
+            if (animator == null)
+            {
+                return;
+            }
+
+            if (!ReferenceEquals(player, _attemptedLocalPlayer))
+            {
+                _attemptedLocalPlayer = player;
+                _failedStateRebuilds = 0;
+            }
+
+            var needsController = animator.runtimeAnimatorController != AnimationBundles.OldController;
+
+            if (!needsController && ReferenceEquals(player, _verifiedLocalPlayer))
+            {
+                return;
+            }
+
+            if (needsController)
+            {
+                _nextForcedLocalFix = Time.realtimeSinceStartup + 5f;
+
+                Plugin.LogSource.LogWarning(
+                    "[NostalgiaMode] The local player is not using the old animation controller; re-applying it.");
+
+                Apply(player, force: true);
+            }
+
+            // The controller can be right while the movement states still point at the
+            // vanilla controller's behaviours, which is the case that used to leave the
+            // player stuck in place. Rebuild once the MovementContext is initialized.
+            if (RebuildMovementStates(player))
+            {
+                _verifiedLocalPlayer = player;
+                _failedStateRebuilds = 0;
+            }
+            else if (++_failedStateRebuilds >= 5)
+            {
+                _verifiedLocalPlayer = player;
+
+                Plugin.LogSource.LogError(
+                    "[NostalgiaMode] Could not rebuild the movement states from the old animator. The animation bundle may not "
+                    + "load correctly on this Unity version; rebuild it with Unity 6000.5.7f1. Reverting to vanilla animations "
+                    + "so the player can move.");
+
+                RevertLocalPlayerToVanilla(player);
+            }
+            else
+            {
+                _nextForcedLocalFix = Time.realtimeSinceStartup + 2f;
+            }
+        }
+        catch (Exception ex)
+        {
+            Plugin.LogSource.LogWarning($"Could not verify the local player's animation controller: {ex.Message}");
+        }
+    }
+
+    private static void RevertLocalPlayerToVanilla(Player player)
+    {
+        try
+        {
+            var animator = player.BodyAnimatorCommon;
+
+            if (animator == null || VanillaController == null)
+            {
+                return;
+            }
+
+            animator.runtimeAnimatorController = VanillaController;
+            RebindAnimator(animator);
+            ResetPlayerAnimatorCaches(player);
+            ResetLayerWeights(animator, oldMode: false);
+        }
+        catch (Exception ex)
+        {
+            Plugin.LogSource.LogWarning($"Could not revert to the vanilla animator: {ex.Message}");
         }
     }
 
@@ -210,6 +320,214 @@ internal static class AnimationModes
         catch (Exception ex)
         {
             Plugin.LogSource.LogWarning($"Could not restore the animator settings: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// A runtime controller swap does not re-bind the Unity Animator or refresh the wrapper's
+    /// cached state machine behaviours, so the movement state table would keep pointing at the
+    /// old controller's PlayerStateContainers. This does the 4.1 addon's rebind sequence and
+    /// then re-reads the caches from the animator.
+    /// </summary>
+    private static void RebindAnimator(IAnimator animator)
+    {
+        try
+        {
+            if (animator is not AnimationSystem.UnityAnimatorWrapper wrapper)
+            {
+                animator.RebindBones();
+                animator.Reset();
+                animator.speed = 1f;
+                return;
+            }
+
+            var unityAnimator = wrapper.Animator;
+
+            if (unityAnimator != null)
+            {
+                var wasEnabled = unityAnimator.enabled;
+                var controller = unityAnimator.runtimeAnimatorController;
+                var keepStateOnDisable = unityAnimator.keepAnimatorControllerStateOnDisable;
+
+                unityAnimator.enabled = false;
+                unityAnimator.keepAnimatorControllerStateOnDisable = false;
+
+                try
+                {
+                    unityAnimator.runtimeAnimatorController = null;
+                    unityAnimator.Rebind();
+                }
+                catch
+                {
+                    // Some animator states cannot be detached; the second rebind below still runs.
+                }
+
+                unityAnimator.runtimeAnimatorController = controller;
+                unityAnimator.Rebind();
+
+                unityAnimator.keepAnimatorControllerStateOnDisable = keepStateOnDisable;
+                unityAnimator.enabled = wasEnabled;
+
+                // Re-read the parameters and state machine behaviours from the new controller.
+                wrapper.SetAnimator(unityAnimator);
+
+                // SetAnimator refreshes the wrapper's caches, but assigning the behaviours
+                // explicitly keeps the movement state table tied to the controller that is
+                // actually on the animator.
+                var behaviours = unityAnimator.GetBehaviours<StateMachineBehaviour>();
+                var behaviourArray = behaviours?.TryCast<Il2CppReferenceArray<StateMachineBehaviour>>();
+
+                if (behaviourArray != null)
+                {
+                    wrapper._allStateMachineBehaviours = behaviourArray;
+                }
+            }
+            else
+            {
+                animator.RebindBones();
+            }
+
+            animator.Reset();
+            animator.speed = 1f;
+        }
+        catch (Exception ex)
+        {
+            Plugin.LogSource.LogWarning($"Could not rebind the body animator: {ex.Message}");
+        }
+    }
+
+    private static void ResetPlayerAnimatorCaches(Player player)
+    {
+        try
+        {
+            var playerAnimator = player.MovementContext?.PlayerAnimator;
+
+            if (playerAnimator == null)
+            {
+                return;
+            }
+
+            playerAnimator._cachedSidebackSpeed = float.MinValue;
+            playerAnimator._cachedSidestepFloat = float.MinValue;
+            playerAnimator._cachedPoseLevel = float.MinValue;
+            playerAnimator._cachedHandsToBodyAngle = float.MinValue;
+            playerAnimator._cachedaimAngle = float.MinValue;
+            playerAnimator._cachedMovemenDirection = Vector2.zero;
+            playerAnimator._cachedDirection = default;
+            playerAnimator._cachedCharaterMovementSpeed = float.MinValue;
+            playerAnimator._cachedCharacterSprintSpeed = float.MinValue;
+            playerAnimator._cachedTilt = float.MinValue;
+            playerAnimator._cachedBlindFireFloat = float.MinValue;
+            playerAnimator._cachedStep = int.MinValue;
+        }
+        catch (Exception ex)
+        {
+            Plugin.LogSource.LogWarning($"Could not reset the PlayerAnimator caches: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// The 4.1 addon's RefreshLocalMovementState: drop the movement states that were built
+    /// from the previous controller and build them again from the current animator.
+    /// </summary>
+    private static bool RebuildMovementStates(Player player)
+    {
+        try
+        {
+            var movementContext = player.MovementContext;
+
+            if (movementContext == null
+                || movementContext.OverridenState != null
+                || movementContext.InMountState
+                || movementContext.IsStationaryWeaponInHands)
+            {
+                return false;
+            }
+
+            // Not initialized yet: the game will build the states from the current
+            // animator itself, which is now the old controller.
+            if (movementContext.States == null || movementContext.States.Count == 0)
+            {
+                return false;
+            }
+
+            var animator = player.BodyAnimatorCommon;
+
+            if (animator == null)
+            {
+                return false;
+            }
+
+            var behaviours = animator.GetBehaviours<IPlayerStateContainerBehaviour>();
+
+            if (behaviours == null || behaviours.Length == 0)
+            {
+                return false;
+            }
+
+            var stateBehaviours = behaviours.TryCast<Il2CppReferenceArray<IPlayerStateContainerBehaviour>>();
+
+            if (stateBehaviours == null)
+            {
+                return false;
+            }
+
+            movementContext.EnableSprint(false);
+
+            try
+            {
+                movementContext.CurrentState?.Exit(false);
+            }
+            catch (Exception ex)
+            {
+                Plugin.LogSource.LogWarning($"Could not exit the previous movement state: {ex.Message}");
+            }
+
+            movementContext.PreviousState = null;
+            movementContext.States.Clear();
+            movementContext.InitMovementStates(stateBehaviours);
+            movementContext.CreateStatesHashTable(stateBehaviours);
+
+            BaseMovementState state = null;
+
+            if (movementContext.IsInPronePose)
+            {
+                movementContext.States.TryGetValue(EPlayerState.ProneIdle, out state);
+            }
+
+            if (state == null)
+            {
+                movementContext.States.TryGetValue(EPlayerState.Idle, out state);
+            }
+
+            if (state != null)
+            {
+                movementContext.CurrentState = state;
+                state.Enter(false);
+
+                try
+                {
+                    movementContext.CanUseProp.Value = state.CanInteract;
+                }
+                catch
+                {
+                    // Cosmetic: only drives the interaction prompt.
+                }
+            }
+
+            movementContext.SetPoseLevel(movementContext.PoseLevel, true);
+            movementContext.SetTilt(0f, true);
+            movementContext.PlayerAnimatorEnableProne(movementContext.IsInPronePose);
+            movementContext.UpdateCharacterControllerSpeedLimit();
+
+            Plugin.LogSource.LogInfo($"Rebuilt the movement states for the old animation controller ({behaviours.Length} behaviours).");
+
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Plugin.LogSource.LogWarning($"Could not rebuild the movement states: {ex.Message}");
+            return false;
         }
     }
 
