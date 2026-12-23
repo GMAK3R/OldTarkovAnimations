@@ -22,7 +22,7 @@ public class Plugin : BasePlugin
 
     public const string Name = "Classic Movement - Old Animations";
 
-    public const string Version = "6.0.3";
+    public const string Version = "6.0.4";
 
     public const string ClassicMovementGuid = "com.boogle.classicmovement";
 

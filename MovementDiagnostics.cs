@@ -21,7 +21,10 @@ internal static class MovementDiagnostics
 
     public static void Tick()
     {
-        if (Plugin.DiagnosticsLog?.Value != true)
+        // Deliberately not gated on the Debug/DiagnosticsLog config entry: an old
+        // config file keeps the value it was created with, and these lines only run
+        // while the old animation set is active.
+        if (!AnimationModes.Enabled)
         {
             return;
         }
@@ -111,7 +114,8 @@ internal static class MovementDiagnostics
 
             Plugin.LogSource.LogWarning(
                 $"[MoveDiag] ctx={movementContext.GetType().Name} ctrl={controllerName} layers={layerCount} "
-                + $"anim={animatorState} state={movementContext.CurrentState?.Name}/{movementContext.CurrentState?.Type} "
+                + $"anim={animatorState} baseW={(animator != null && layerCount > 0 ? animator.GetLayerWeight(0) : -1f):0.00} "
+                + $"state={movementContext.CurrentState?.Name}/{movementContext.CurrentState?.Type} "
                 + $"dir=({direction.x:0.00},{direction.y:0.00}) moved={moved:0.000} "
                 + $"delta=({delta.x:0.000},{delta.y:0.000},{delta.z:0.000}) "
                 + $"speed={movementContext.SmoothedCharacterMovementSpeed:0.000} pose={movementContext.PoseLevel:0.00} "
