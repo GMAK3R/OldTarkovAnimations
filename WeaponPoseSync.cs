@@ -54,25 +54,10 @@ internal static class WeaponPoseSync
             var sprint = movementContext.IsSprintEnabled;
             var animator = player.BodyAnimatorCommon;
 
-            if (animator != null)
+            if (animator != null && !ReferenceEquals(player, _loggedPlayer))
             {
-                // Only Base Layer and Weapon may be weighted in. UtilityOperation and GUI
-                // override the body pose and freeze the player when weighted to 1.
-                var layerCount = Math.Min(animator.layerCount, 2);
-
-                for (var i = 0; i < layerCount; i++)
-                {
-                    if (animator.GetLayerWeight(i) < 0.99f)
-                    {
-                        animator.SetLayerWeight(i, 1f);
-                    }
-                }
-
-                if (!ReferenceEquals(player, _loggedPlayer))
-                {
-                    _loggedPlayer = player;
-                    LogLayers(animator, Math.Min(animator.layerCount, 4));
-                }
+                _loggedPlayer = player;
+                LogLayers(animator, Math.Min(animator.layerCount, 4));
             }
 
             try

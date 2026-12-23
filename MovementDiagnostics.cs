@@ -122,7 +122,7 @@ internal static class MovementDiagnostics
                 + $"dir=({direction.x:0.00},{direction.y:0.00}) moved={moved:0.000} "
                 + $"delta=({delta.x:0.000},{delta.y:0.000},{delta.z:0.000}) "
                 + $"speed={movementContext.SmoothedCharacterMovementSpeed:0.000} pose={movementContext.PoseLevel:0.00} "
-                + $"grounded={movementContext.IsGrounded} canWalk={movementContext.CanWalk} "
+                + $"grounded={movementContext.IsGrounded} canWalk={movementContext.CanWalk} canSprint={movementContext.CanSprint} "
                 + $"states={movementContext.States?.Count ?? -1} fast={AppEnvironment.Config?.UseBodyFastAnimator} "
                 + $"spirit={AppEnvironment.Config?.UseSpiritPlayer} "
                 + $"phys={(player.Physical != null ? player.Physical.Sprinting : false)} "
