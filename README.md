@@ -46,7 +46,8 @@ The bundles are the same ones the 4.1.6 release ships. They are 2018.4 asset bun
 
 ## Troubleshooting
 
-* **The character cannot move with the old animation set on.** The movement states have to be rebuilt from the swapped animator's state behaviours (the 4.1 addon did this too). 6.0.1 rebuilds them on spawn and after any controller change; if that fails, it reverts the local player to the vanilla controller instead of leaving them stuck. Check `BepInEx/LogOutput.log` for `[NostalgiaMode]` lines.
+* **The character cannot move with the old animation set on.** 6.0.2 logs a `[MoveDiag]` line once per second for the first three minutes of a raid (turn it off with `Debug/DiagnosticsLog`). It prints the movement context type, controller and layer count, current animator state, current movement state, input direction, distance moved, root-motion delta and the main animator parameters — enough to tell an animator that never leaves idle from a root-motion problem.
+* **The character cannot move with the old animation set on (old text).** The movement states have to be rebuilt from the swapped animator's state behaviours (the 4.1 addon did this too). 6.0.1 rebuilds them on spawn and after any controller change; if that fails, it reverts the local player to the vanilla controller instead of leaving them stuck. Check `BepInEx/LogOutput.log` for `[NostalgiaMode]` lines.
 * **`Could not rebuild the movement states from the old animator`.** The 2018 animation bundles did not bind on Unity 6. Rebuild them with Unity `6000.5.7f1`; until then the addon falls back to vanilla animations for that raid.
 * **Co-op players still look vanilla.** The other clients need this addon and the sync server. The client publishes every `Fika/SyncIntervalSeconds` (60 s by default).
 

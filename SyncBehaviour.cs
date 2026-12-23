@@ -33,6 +33,7 @@ public class SyncBehaviour : MonoBehaviour
         {
             AnimationModes.EnsureLocalPlayerController();
             AnimationSync.Tick();
+            MovementDiagnostics.Tick();
         }
         catch (Exception ex)
         {

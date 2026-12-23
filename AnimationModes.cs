@@ -86,8 +86,10 @@ internal static class AnimationModes
     /// Swaps the controller and makes the animator rebuild its state machine behaviours.
     /// <paramref name="refreshState"/> also rebuilds the movement-state table, which is
     /// required whenever the player already has a live MovementContext.
+    /// <paramref name="fullRebind"/> runs the Unity Animator rebind; at creation the
+    /// animator is built from scratch anyway and rebinding it there is harmful.
     /// </summary>
-    public static void Apply(Player player, bool force = false, bool refreshState = false)
+    public static void Apply(Player player, bool force = false, bool refreshState = false, bool fullRebind = true)
     {
         if (player == null)
         {
@@ -125,8 +127,13 @@ internal static class AnimationModes
 
             animator.runtimeAnimatorController = desired;
 
-            RebindAnimator(animator);
-            ResetPlayerAnimatorCaches(player);
+            RebindAnimator(animator, fullRebind);
+
+            if (fullRebind)
+            {
+                ResetPlayerAnimatorCaches(player);
+            }
+
             ResetLayerWeights(animator, useOld);
 
             if (refreshState && IsLocalPlayer(player))
@@ -146,11 +153,11 @@ internal static class AnimationModes
         }
     }
 
-    public static void ApplyToAll(bool force, bool refreshState = false)
+    public static void ApplyToAll(bool force, bool refreshState = false, bool fullRebind = true)
     {
         foreach (var player in GetPlayers())
         {
-            Apply(player, force, refreshState && IsLocalPlayer(player));
+            Apply(player, force, refreshState && IsLocalPlayer(player), fullRebind);
         }
     }
 
@@ -254,9 +261,10 @@ internal static class AnimationModes
             }
 
             animator.runtimeAnimatorController = VanillaController;
-            RebindAnimator(animator);
+            RebindAnimator(animator, fullRebind: true);
             ResetPlayerAnimatorCaches(player);
             ResetLayerWeights(animator, oldMode: false);
+            RebuildMovementStates(player);
         }
         catch (Exception ex)
         {
@@ -329,21 +337,30 @@ internal static class AnimationModes
     /// old controller's PlayerStateContainers. This does the 4.1 addon's rebind sequence and
     /// then re-reads the caches from the animator.
     /// </summary>
-    private static void RebindAnimator(IAnimator animator)
+    private static void RebindAnimator(IAnimator animator, bool fullRebind)
     {
         try
         {
             if (animator is not AnimationSystem.UnityAnimatorWrapper wrapper)
             {
-                animator.RebindBones();
-                animator.Reset();
-                animator.speed = 1f;
+                if (fullRebind)
+                {
+                    animator.RebindBones();
+                    animator.Reset();
+                    animator.speed = 1f;
+                }
+
                 return;
             }
 
             var unityAnimator = wrapper.Animator;
 
-            if (unityAnimator != null)
+            if (unityAnimator == null)
+            {
+                return;
+            }
+
+            if (fullRebind)
             {
                 var wasEnabled = unityAnimator.enabled;
                 var controller = unityAnimator.runtimeAnimatorController;
@@ -367,28 +384,31 @@ internal static class AnimationModes
 
                 unityAnimator.keepAnimatorControllerStateOnDisable = keepStateOnDisable;
                 unityAnimator.enabled = wasEnabled;
+            }
 
-                // Re-read the parameters and state machine behaviours from the new controller.
-                wrapper.SetAnimator(unityAnimator);
+            // Re-read the parameters and state machine behaviours from the new controller.
+            wrapper.SetAnimator(unityAnimator);
 
-                // SetAnimator refreshes the wrapper's caches, but assigning the behaviours
-                // explicitly keeps the movement state table tied to the controller that is
-                // actually on the animator.
-                var behaviours = unityAnimator.GetBehaviours<StateMachineBehaviour>();
-                var behaviourArray = behaviours?.TryCast<Il2CppReferenceArray<StateMachineBehaviour>>();
+            // SetAnimator refreshes the wrapper's caches, but assigning the behaviours
+            // explicitly keeps the movement state table tied to the controller that is
+            // actually on the animator.
+            var behaviours = unityAnimator.GetBehaviours<StateMachineBehaviour>();
+            var behaviourArray = behaviours?.TryCast<Il2CppReferenceArray<StateMachineBehaviour>>();
 
-                if (behaviourArray != null)
-                {
-                    wrapper._allStateMachineBehaviours = behaviourArray;
-                }
+            if (behaviourArray != null)
+            {
+                wrapper._allStateMachineBehaviours = behaviourArray;
+            }
+
+            if (fullRebind)
+            {
+                animator.Reset();
+                animator.speed = 1f;
             }
             else
             {
-                animator.RebindBones();
+                animator.speed = 1f;
             }
-
-            animator.Reset();
-            animator.speed = 1f;
         }
         catch (Exception ex)
         {

@@ -22,7 +22,7 @@ public class Plugin : BasePlugin
 
     public const string Name = "Classic Movement - Old Animations";
 
-    public const string Version = "6.0.1";
+    public const string Version = "6.0.2";
 
     public const string ClassicMovementGuid = "com.boogle.classicmovement";
 
@@ -59,7 +59,7 @@ public class Plugin : BasePlugin
         DiagnosticsLog = Config.Bind(
             "Debug",
             "DiagnosticsLog",
-            false,
+            true,
             "Writes controller swap details to the BepInEx log.");
 
         var pluginDirectory = Path.GetDirectoryName(typeof(Plugin).Assembly.Location) ?? Environment.CurrentDirectory;

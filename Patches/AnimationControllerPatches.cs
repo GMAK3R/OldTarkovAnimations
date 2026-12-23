@@ -45,7 +45,7 @@ public class CreateBodyAnimatorPatch : ModulePatch
                 return;
             }
 
-            AnimationModes.Apply(__instance, force: true);
+            AnimationModes.Apply(__instance, force: true, fullRebind: false);
         }
         catch (Exception ex)
         {
@@ -92,7 +92,7 @@ public class SetupAnimatorControllerPatch : ModulePatch
 
             // The body animator may already exist when this runs, so make sure the live
             // animator follows the controller we just chose.
-            AnimationModes.Apply(__instance, force: true);
+            AnimationModes.Apply(__instance, force: true, fullRebind: false);
         }
         catch (Exception ex)
         {
