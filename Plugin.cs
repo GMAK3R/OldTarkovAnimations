@@ -22,7 +22,7 @@ public class Plugin : BasePlugin
 
     public const string Name = "Classic Movement - Old Animations";
 
-    public const string Version = "6.0.10";
+    public const string Version = "6.1.0";
 
     public const string ClassicMovementGuid = "com.boogle.classicmovement";
 
@@ -33,6 +33,14 @@ public class Plugin : BasePlugin
     internal static ConfigEntry<float> SyncIntervalSeconds;
 
     internal static ConfigEntry<bool> DiagnosticsLog;
+
+    internal static ConfigEntry<bool> SprintPoseEnabled;
+
+    internal static ConfigEntry<float> SprintPosePitch;
+
+    internal static ConfigEntry<float> SprintPoseRoll;
+
+    internal static ConfigEntry<float> SprintPoseDown;
 
     public override void Load()
     {
@@ -56,6 +64,30 @@ public class Plugin : BasePlugin
                 + "Lower it for faster propagation when testing.",
                 new AcceptableValueRange<float>(5f, 300f)));
 
+        SprintPoseEnabled = Config.Bind(
+            "Sprint pose",
+            "Enabled",
+            true,
+            "Lower the weapon while sprinting. The old animation controller has no sprint-hands layer, so this is a procedural offset.");
+
+        SprintPosePitch = Config.Bind(
+            "Sprint pose",
+            "Pitch",
+            60f,
+            new ConfigDescription("How far the muzzle drops while sprinting (degrees).", new AcceptableValueRange<float>(0f, 120f)));
+
+        SprintPoseRoll = Config.Bind(
+            "Sprint pose",
+            "Roll",
+            -30f,
+            new ConfigDescription("Sideways tilt of the weapon while sprinting (degrees).", new AcceptableValueRange<float>(-90f, 90f)));
+
+        SprintPoseDown = Config.Bind(
+            "Sprint pose",
+            "Down",
+            0.1f,
+            new ConfigDescription("How far the weapon drops while sprinting (metres).", new AcceptableValueRange<float>(0f, 0.5f)));
+
         DiagnosticsLog = Config.Bind(
             "Debug",
             "DiagnosticsLog",
@@ -72,6 +104,7 @@ public class Plugin : BasePlugin
 
         Enable(new CreateBodyAnimatorPatch());
         Enable(new SetupAnimatorControllerPatch());
+        Enable(new WeaponSprintPosePatch());
 
         AddComponent<SyncBehaviour>();
 

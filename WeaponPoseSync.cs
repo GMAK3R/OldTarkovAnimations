@@ -1,3 +1,4 @@
+using ClassicMovement.OldAnimations.Patches;
 using Comfort.Common;
 using EFT;
 using System;
@@ -52,6 +53,7 @@ internal static class WeaponPoseSync
             }
 
             var sprint = movementContext.IsSprintEnabled;
+            WeaponSprintPose.Sprinting = sprint;
             var animator = player.BodyAnimatorCommon;
 
             if (animator != null && !ReferenceEquals(player, _loggedPlayer))
