@@ -56,7 +56,9 @@ internal static class WeaponPoseSync
 
             if (animator != null)
             {
-                var layerCount = Math.Min(animator.layerCount, 4);
+                // Only Base Layer and Weapon may be weighted in. UtilityOperation and GUI
+                // override the body pose and freeze the player when weighted to 1.
+                var layerCount = Math.Min(animator.layerCount, 2);
 
                 for (var i = 0; i < layerCount; i++)
                 {
@@ -69,7 +71,7 @@ internal static class WeaponPoseSync
                 if (!ReferenceEquals(player, _loggedPlayer))
                 {
                     _loggedPlayer = player;
-                    LogLayers(animator, layerCount);
+                    LogLayers(animator, Math.Min(animator.layerCount, 4));
                 }
             }
 
