@@ -1,0 +1,55 @@
+# Old Tarkov Animations
+
+Old Tarkov Movement animations addon for SPT 5.0 (client plugin + animation bundles).
+
+This is the addon to [Classic Movement](https://github.com/TheBoogle/ClassicMovement). It does not replace it: Classic Movement keeps the old movement states and this addon puts the 2020-era body animator controller (and its clips) on top.
+
+## What it does
+
+* Loads the old animation bundles from `BepInEx/plugins/ClassicMovement/bundles/` and swaps the body animator controller of the player.
+* In a Fika raid, publishes the animation set your client uses to the server and reads the other players' sets back, so every player sees the right animations on everyone else. This is what the separate [server mod](https://github.com/GMAK3R/OldTarkovAnimationsServer) is for.
+* Turns off `UseBodyFastAnimator` and `UseSpiritPlayer` while the old set is active, because a fast animator graph cannot be swapped at runtime.
+
+The movement itself still comes from Classic Movement. Set `NoInertia` to `true` in `SPT_Runtime/user/mods/ClassicMovementServer/Config/settings.jsonc`; the old animations are made for the old movement states.
+
+## Requirements
+
+* SPT 5.0.x
+* Classic Movement 2.0.0 or newer (hard dependency, `com.boogle.classicmovement`)
+* Fika 3.0.0 for co-op (optional)
+* The server half of this addon for Fika sync: [OldTarkovAnimationsServer](https://github.com/GMAK3R/OldTarkovAnimationsServer)
+
+## Installation
+
+Extract the release zip into the SPT install root. The plugin lives next to Classic Movement and finds its bundles relative to itself:
+
+```
+BepInEx/plugins/ClassicMovement/ClassicMovementOldAnimations.dll
+BepInEx/plugins/ClassicMovement/bundles/assets/content/characters/animations/*.bundle
+BepInEx/plugins/ClassicMovement/bundles/assets/content/characters/controllers/*.bundle
+SPT_Runtime/user/mods/OldTarkovAnimationsServer/OldTarkovAnimationsServer.dll
+```
+
+The bundles are the same ones the 4.1.6 release ships. They are 2018.4 asset bundles; if Unity 6 refuses to load them, rebuild them with Unity `6000.5.7f1` (the `unity6` branch of the WTT SDK is a ready project).
+
+## Configuration
+
+`BepInEx/config/com.boogle.classicmovement.oldanimations.cfg`
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `General/NostalgiaMode` | `false` | Use the old animation set for your character. Turn it on to use this addon. |
+| `Fika/SyncIntervalSeconds` | `60` | How often a client publishes its animation set and reads the others'. |
+| `Debug/DiagnosticsLog` | `false` | Logs every controller swap. |
+
+`NostalgiaMode` can be flipped in game with Configuration Manager. The remote players update on the next sync tick; your own body is swapped immediately, but for a clean look enter the next raid.
+
+## Building
+
+You need the .NET 10 SDK. The game assemblies come from NuGet.
+
+```
+dotnet build OldTarkovAnimations.csproj -c Release
+```
+
+The packages come from the SP-Tushonka feed (`nuget.sp-tushonka.com`); the `nuget.config` in this repo already points at it.
