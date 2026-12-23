@@ -11,6 +11,9 @@ namespace ClassicMovement.OldAnimations.Patches;
 /// The 12.10 controller has no sprint-hands layer, so the 5.0 weapon graph never lowers
 /// the gun while sprinting. This applies a small procedural offset to the weapon root
 /// after the weapon animation has been positioned.
+///
+/// LateTransformations is the last transform stage of the weapon animation; patching
+/// ApplyPosition there made the pose last a single frame before the springs overwrote it.
 /// </summary>
 public class WeaponSprintPosePatch : ModulePatch
 {
@@ -18,7 +21,8 @@ public class WeaponSprintPosePatch : ModulePatch
     {
         return AccessTools.Method(
             typeof(ProceduralWeaponAnimation),
-            nameof(ProceduralWeaponAnimation.ApplyPosition));
+            nameof(ProceduralWeaponAnimation.LateTransformations),
+            [typeof(float)]);
     }
 
     [PatchPostfix]
