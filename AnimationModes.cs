@@ -132,9 +132,8 @@ internal static class AnimationModes
             if (fullRebind)
             {
                 ResetPlayerAnimatorCaches(player);
+                EnsureBaseLayerWeight(animator);
             }
-
-            ResetLayerWeights(animator, useOld);
 
             if (refreshState && IsLocalPlayer(player))
             {
@@ -263,7 +262,7 @@ internal static class AnimationModes
             animator.runtimeAnimatorController = VanillaController;
             RebindAnimator(animator, fullRebind: true);
             ResetPlayerAnimatorCaches(player);
-            ResetLayerWeights(animator, oldMode: false);
+            EnsureBaseLayerWeight(animator);
             RebuildMovementStates(player);
         }
         catch (Exception ex)
@@ -551,34 +550,25 @@ internal static class AnimationModes
         }
     }
 
-    private static void ResetLayerWeights(IAnimator animator, bool oldMode)
+    /// <summary>
+    /// The Base Layer is layer 0 in both controllers and its serialized default weight is 0;
+    /// the game raises it to 1 while it initializes the player. Never write the controller
+    /// defaults back: doing that mutes the base layer and freezes the character in place.
+    /// After a runtime swap Unity has already reset the weights, so raise the base layer
+    /// again and leave every other layer to the game.
+    /// </summary>
+    private static void EnsureBaseLayerWeight(IAnimator animator)
     {
         try
         {
-            var layerCount = animator.layerCount;
-
-            if (layerCount <= 0)
+            if (animator.layerCount > 0)
             {
-                return;
-            }
-
-            var weights = oldMode
-                ? new[] { 0f, 1f, 0f, 0f }
-                : new[]
-                {
-                    0f, 1f, 0f, 1f, 1f, 1f, 1f, 1f, 1f, 1f,
-                    1f, 0f, 0f, 0f, 1f, 1f, 0f, 0f, 0f, 0f,
-                    1f, 0f,
-                };
-
-            for (var i = 0; i < weights.Length && i < layerCount; i++)
-            {
-                animator.SetLayerWeight(i, weights[i]);
+                animator.SetLayerWeight(0, 1f);
             }
         }
         catch (Exception ex)
         {
-            Plugin.LogSource.LogWarning($"Could not reset the body layer weights: {ex.Message}");
+            Plugin.LogSource.LogWarning($"Could not restore the base layer weight: {ex.Message}");
         }
     }
 
