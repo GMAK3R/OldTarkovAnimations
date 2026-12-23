@@ -104,7 +104,10 @@ internal static class MovementDiagnostics
                         + $"dx={animator.GetFloat(PlayerAnimator.DIRECTION_X_PARAM_HASH):0.00} "
                         + $"dy={animator.GetFloat(PlayerAnimator.DIRECTION_Y_PARAM_HASH):0.00} "
                         + $"spr={animator.GetBool(PlayerAnimator.SPRINT_PARAM_HASH)} "
-                        + $"inert={animator.GetBool(PlayerAnimator.INERT_PARAM_HASH)}";
+                        + $"ss={animator.GetFloat(PlayerAnimator.SPRINT_SPEED_PARAM_HASH):0.00} "
+                        + $"si={animator.GetFloat(PlayerAnimator.SPRINT_INERTIA_PARAM_HASH):0.00} "
+                        + $"inert={animator.GetBool(PlayerAnimator.INERT_PARAM_HASH)} "
+                        + $"w1={(layerCount > 1 ? animator.GetLayerWeight(1) : -1f):0.00}";
                 }
                 catch
                 {
@@ -121,7 +124,10 @@ internal static class MovementDiagnostics
                 + $"speed={movementContext.SmoothedCharacterMovementSpeed:0.000} pose={movementContext.PoseLevel:0.00} "
                 + $"grounded={movementContext.IsGrounded} canWalk={movementContext.CanWalk} "
                 + $"states={movementContext.States?.Count ?? -1} fast={AppEnvironment.Config?.UseBodyFastAnimator} "
-                + $"spirit={AppEnvironment.Config?.UseSpiritPlayer} {paramsText}");
+                + $"spirit={AppEnvironment.Config?.UseSpiritPlayer} "
+                + $"phys={(player.Physical != null ? player.Physical.Sprinting : false)} "
+                + $"pwa={(player.ProceduralWeaponAnimation != null ? player.ProceduralWeaponAnimation.Sprint : false)} "
+                + $"hands={player.HandsController?.GetType().Name ?? "null"} {paramsText}");
         }
         catch (Exception ex)
         {
