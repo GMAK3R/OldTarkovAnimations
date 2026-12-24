@@ -68,7 +68,7 @@ internal static class WeaponPoseSync
 
             var animator = player.BodyAnimatorCommon;
 
-            if (animator != null && Plugin.DiagnosticsLog.Value && !ReferenceEquals(player, _loggedPlayer))
+            if (animator != null && ModLog.Enabled && !ReferenceEquals(player, _loggedPlayer))
             {
                 _loggedPlayer = player;
                 LogLayers(animator, Math.Min(animator.layerCount, 4));
@@ -95,7 +95,7 @@ internal static class WeaponPoseSync
                 // body and hands graphs when the sprint state changes.
                 WeaponGraphRefresh.Refresh(player);
 
-                if (Plugin.DiagnosticsLog.Value && Time.realtimeSinceStartup >= _nextLog)
+                if (ModLog.Enabled && Time.realtimeSinceStartup >= _nextLog)
                 {
                     _nextLog = Time.realtimeSinceStartup + 1f;
                     ModLog.Info($"[WeaponPose] sprint={sprint}.");

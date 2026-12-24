@@ -1,5 +1,8 @@
 using EFT;
+using Il2CppInterop.Runtime;
+using Il2CppInterop.Runtime.InteropTypes;
 using System;
+using System.Collections.Generic;
 
 namespace ClassicMovement.OldAnimations;
 
@@ -13,6 +16,22 @@ namespace ClassicMovement.OldAnimations;
 /// </summary>
 internal static class WeaponGraphRefresh
 {
+    private sealed class ParameterMap
+    {
+        public int WeaponTypeFloat = -1;
+        public int UiWeaponType = -1;
+        public int Pistol = -1;
+        public int Sprint = -1;
+        public int ThirdPerson = -1;
+        public int ThirdPersonFloat = -1;
+        public int Aiming = -1;
+        public int LeftStance = -1;
+    }
+
+    // Animator parameter layout never changes for a live animator, so the name scan is
+    // done once per animator instead of once per sprint change.
+    private static readonly Dictionary<(IntPtr Animator, int ParameterCount), ParameterMap> ParameterMaps = new();
+
     private static bool _loggedFailure;
 
     public static void Refresh(Player player)
@@ -86,7 +105,60 @@ internal static class WeaponGraphRefresh
             return;
         }
 
-        var parameterCount = animator.parameterCount;
+        var map = GetParameterMap(animator);
+
+        if (map.WeaponTypeFloat >= 0)
+        {
+            animator.SetFloat(map.WeaponTypeFloat, (float)weaponType);
+        }
+
+        if (map.UiWeaponType >= 0)
+        {
+            animator.SetFloat(map.UiWeaponType, (float)weaponType);
+        }
+
+        if (map.Pistol >= 0)
+        {
+            animator.SetBool(map.Pistol, (int)weaponType == 1);
+        }
+
+        if (map.Sprint >= 0)
+        {
+            animator.SetBool(map.Sprint, sprinting);
+        }
+
+        if (map.ThirdPerson >= 0)
+        {
+            animator.SetBool(map.ThirdPerson, (int)view == 1);
+        }
+
+        if (map.ThirdPersonFloat >= 0)
+        {
+            animator.SetFloat(map.ThirdPersonFloat, (int)view == 1 ? 1f : 0f);
+        }
+
+        if (map.Aiming >= 0)
+        {
+            animator.SetBool(map.Aiming, aiming);
+        }
+
+        if (map.LeftStance >= 0)
+        {
+            animator.SetBool(map.LeftStance, leftStance);
+        }
+    }
+
+    private static ParameterMap GetParameterMap(IAnimator animator)
+    {
+        var key = (IL2CPP.Il2CppObjectBaseToPtr((Il2CppObjectBase)animator), animator.parameterCount);
+
+        if (ParameterMaps.TryGetValue(key, out var cached))
+        {
+            return cached;
+        }
+
+        var map = new ParameterMap();
+        var parameterCount = key.Item2;
 
         for (var i = 0; i < parameterCount; i++)
         {
@@ -104,10 +176,17 @@ internal static class WeaponGraphRefresh
             switch (name)
             {
                 case "weapontypefloat":
+                    if (isFloat)
+                    {
+                        map.WeaponTypeFloat = parameter.nameHash;
+                    }
+
+                    break;
+
                 case "ui_weapontype":
                     if (isFloat)
                     {
-                        animator.SetFloat(parameter.nameHash, (float)weaponType);
+                        map.UiWeaponType = parameter.nameHash;
                     }
 
                     break;
@@ -115,7 +194,7 @@ internal static class WeaponGraphRefresh
                 case "pistol":
                     if (isBool)
                     {
-                        animator.SetBool(parameter.nameHash, (int)weaponType == 1);
+                        map.Pistol = parameter.nameHash;
                     }
 
                     break;
@@ -124,7 +203,7 @@ internal static class WeaponGraphRefresh
                 case "issprinting":
                     if (isBool)
                     {
-                        animator.SetBool(parameter.nameHash, sprinting);
+                        map.Sprint = parameter.nameHash;
                     }
 
                     break;
@@ -132,7 +211,7 @@ internal static class WeaponGraphRefresh
                 case "thirdperson":
                     if (isBool)
                     {
-                        animator.SetBool(parameter.nameHash, (int)view == 1);
+                        map.ThirdPerson = parameter.nameHash;
                     }
 
                     break;
@@ -140,7 +219,7 @@ internal static class WeaponGraphRefresh
                 case "thirdpersonfloat":
                     if (isFloat)
                     {
-                        animator.SetFloat(parameter.nameHash, (int)view == 1 ? 1f : 0f);
+                        map.ThirdPersonFloat = parameter.nameHash;
                     }
 
                     break;
@@ -149,7 +228,7 @@ internal static class WeaponGraphRefresh
                 case "isaiming":
                     if (isBool)
                     {
-                        animator.SetBool(parameter.nameHash, aiming);
+                        map.Aiming = parameter.nameHash;
                     }
 
                     break;
@@ -158,11 +237,15 @@ internal static class WeaponGraphRefresh
                 case "lstance":
                     if (isBool)
                     {
-                        animator.SetBool(parameter.nameHash, leftStance);
+                        map.LeftStance = parameter.nameHash;
                     }
 
                     break;
             }
         }
+
+        ParameterMaps[key] = map;
+
+        return map;
     }
 }

@@ -21,7 +21,7 @@ internal static class MovementDiagnostics
 
     public static void Tick()
     {
-        if (Plugin.DiagnosticsLog?.Value != true || !AnimationModes.Enabled)
+        if (!ModLog.Enabled || !AnimationModes.Enabled)
         {
             return;
         }

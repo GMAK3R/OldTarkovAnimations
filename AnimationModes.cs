@@ -45,7 +45,10 @@ internal static class AnimationModes
             ApplyToAll(force: true, refreshState: true);
         }
 
-        ModLog.Info($"[NostalgiaMode] {(Enabled ? "ENABLED" : "DISABLED")}{(live ? ", swapped live player controllers." : string.Empty)}");
+        if (ModLog.Enabled)
+        {
+            ModLog.Info($"[NostalgiaMode] {(Enabled ? "ENABLED" : "DISABLED")}{(live ? ", swapped live player controllers." : string.Empty)}");
+        }
     }
 
     public static void CaptureVanillaController(RuntimeAnimatorController controller)
@@ -200,7 +203,7 @@ internal static class AnimationModes
                 WeaponGraphRefresh.Refresh(player);
             }
 
-            if (Plugin.DiagnosticsLog.Value)
+            if (ModLog.Enabled)
             {
                 ModLog.Info(
                     $"[NostalgiaMode] {PlayerLabel(player)} now uses the {(useOld ? "old" : "vanilla")} controller ({animator.layerCount} layers).");
@@ -602,7 +605,10 @@ internal static class AnimationModes
             movementContext.PlayerAnimatorEnableProne(movementContext.IsInPronePose);
             movementContext.UpdateCharacterControllerSpeedLimit();
 
-            ModLog.Info($"Rebuilt the movement states for the old animation controller ({behaviours.Length} behaviours).");
+            if (ModLog.Enabled)
+            {
+                ModLog.Info($"Rebuilt the movement states for the old animation controller ({behaviours.Length} behaviours).");
+            }
 
             return true;
         }

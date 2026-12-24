@@ -22,7 +22,7 @@ public class Plugin : BasePlugin
 
     public const string Name = "Classic Movement - Old Animations";
 
-    public const string Version = "6.3.1";
+    public const string Version = "6.3.2";
 
     public const string ClassicMovementGuid = "com.boogle.classicmovement";
 
@@ -85,7 +85,7 @@ public class Plugin : BasePlugin
             AnimationSync.ForcePublishSelfMode();
         };
 
-        if (DiagnosticsLog.Value)
+        if (ModLog.Enabled)
         {
             ModulePatch.Summarise(Name);
         }

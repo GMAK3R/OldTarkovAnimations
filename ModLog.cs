@@ -5,7 +5,8 @@ namespace ClassicMovement.OldAnimations;
 /// </summary>
 internal static class ModLog
 {
-    private static bool Enabled => Plugin.DiagnosticsLog?.Value == true;
+    /// <summary>True when the addon is allowed to write to the log.</summary>
+    public static bool Enabled => Plugin.DiagnosticsLog?.Value == true;
 
     public static void Info(string message)
     {
