@@ -24,7 +24,9 @@ public class CreateBodyAnimatorPatch : ModulePatch
     {
         try
         {
-            if (AnimationModes.Enabled)
+            // Remote players can use the old set even when the local player does not,
+            // so classic animator mode is needed whenever either side may use it.
+            if (AnimationModes.Enabled || AnimationSync.FikaPresent)
             {
                 AnimationModes.ForceClassicBodyAnimator();
             }
@@ -40,12 +42,7 @@ public class CreateBodyAnimatorPatch : ModulePatch
     {
         try
         {
-            if (!AnimationModes.Enabled)
-            {
-                return;
-            }
-
-            AnimationModes.Apply(__instance, force: true, fullRebind: false);
+            AnimationModes.Apply(__instance, force: false, fullRebind: false);
         }
         catch (Exception ex)
         {
@@ -76,7 +73,7 @@ public class SetupAnimatorControllerPatch : ModulePatch
 
             AnimationModes.CaptureVanillaController(created);
 
-            if (!AnimationModes.Enabled || created is null)
+            if (created is null)
             {
                 return;
             }

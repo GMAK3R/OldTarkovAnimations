@@ -288,11 +288,6 @@ internal static class AnimationSync
             }
         }
 
-        if (!AnimationModes.Enabled)
-        {
-            return;
-        }
-
         try
         {
             if (!Singleton<GameWorld>.Instantiated)

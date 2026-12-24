@@ -31,7 +31,9 @@ internal static class AnimationModes
     {
         Enabled = enabled && AnimationBundles.Loaded;
 
-        if (Enabled)
+        // In co-op a remote player can use the old set while the local player does not,
+        // and the old controller needs the classic animator path.
+        if (Enabled || AnimationSync.FikaPresent)
         {
             ForceClassicBodyAnimator();
         }
@@ -173,6 +175,12 @@ internal static class AnimationModes
             }
 
             var useOld = ShouldUseOld(player);
+
+            if (useOld)
+            {
+                ForceClassicBodyAnimator();
+            }
+
             var desired = useOld ? AnimationBundles.OldController : GetVanillaController();
 
             if (desired == null)
