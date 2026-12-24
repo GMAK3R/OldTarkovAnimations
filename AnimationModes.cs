@@ -45,6 +45,23 @@ internal static class AnimationModes
         if (live)
         {
             ApplyToAll(force: true, refreshState: true);
+
+            // 4.1 re-created the local hands controller when switching back to vanilla,
+            // because the weapon/arms graph keeps the old state otherwise.
+            if (!Enabled)
+            {
+                try
+                {
+                    if (Singleton<GameWorld>.Instantiated)
+                    {
+                        HandsReequip.Request(Singleton<GameWorld>.Instance.MainPlayer);
+                    }
+                }
+                catch
+                {
+                    // No local player in the menu.
+                }
+            }
         }
 
         if (ModLog.Enabled)

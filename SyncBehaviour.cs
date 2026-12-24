@@ -32,6 +32,7 @@ public class SyncBehaviour : MonoBehaviour
         try
         {
             AnimationModes.EnsureLocalPlayerController();
+            HandsReequip.Tick();
             AnimationSync.Tick();
             WeaponPoseSync.Tick();
             MovementDiagnostics.Tick();
