@@ -51,8 +51,8 @@ internal static class QuickThrow
     }
 
     /// <summary>
-    /// The 4.1 routine re-equipped the last weapon when the throw finished. The throw runs
-    /// through the quick grenade hands controller, so its disappearance is the end signal.
+    /// Safety net for a throw that is in progress. When the used callback is attached the
+    /// callback ends the throw; this only keeps the flag from sticking if it never fires.
     /// </summary>
     private static void TickThrowState()
     {

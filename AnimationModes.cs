@@ -4,9 +4,7 @@ using EFT;
 using Il2CppInterop.Runtime;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using System;
-using System.Collections.Generic;
 using UnityEngine;
-using Object = UnityEngine.Object;
 
 namespace ClassicMovement.OldAnimations;
 
@@ -111,6 +109,22 @@ internal static class AnimationModes
             }
 
             return null;
+        }
+    }
+
+    /// <summary>
+    /// True while a raid or hideout session has a live local player. The animation set is
+    /// only chosen when a player is created, so the config toggle refuses to apply then.
+    /// </summary>
+    public static bool IsInRaid()
+    {
+        try
+        {
+            return Singleton<GameWorld>.Instantiated && Singleton<GameWorld>.Instance.MainPlayer != null;
+        }
+        catch
+        {
+            return false;
         }
     }
 

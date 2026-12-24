@@ -14,7 +14,7 @@ This is the addon to [Classic Movement](https://github.com/TheBoogle/ClassicMove
 * Brings back the 4.1 quick throw key: press **G** to throw the top priority grenade (backpack included) without switching weapons. Same key the 4.1 addon used. The last weapon comes back the moment the grenade leaves the hand.
 * Throws go where you aim: with the old set on, the spawn point and the throw direction are taken from the camera axis instead of the leaned hand bone, so leaning no longer throws the grenade off to the side.
 
-`NostalgiaMode` is chosen when the player is created. Turn it on or off **before a raid**; changing it while in raid only logs that the new value applies next raid. Remote players still follow the Fika sync.
+`NostalgiaMode` applies immediately whenever you are not in a raid (menu, lobby, loading). During a raid the animation set is already chosen, so a change there is logged and applies next raid. Remote players still follow the Fika sync.
 
 The movement itself still comes from Classic Movement. Set `NoInertia` to `true` in `SPT_Runtime/user/mods/ClassicMovementServer/Config/settings.jsonc`; the old animations are made for the old movement states.
 
@@ -44,11 +44,13 @@ The bundles are the same ones the 4.1.6 release ships. They are 2018.4 asset bun
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `General/NostalgiaMode` | `false` | Use the old animation set for your character. Turn it on to use this addon. Toggle before a raid; it does not change mid-raid. |
+| `General/NostalgiaMode` | `false` | Use the old animation set for your character. Applies immediately out of raid; changing it in raid takes effect next raid. |
 | `Fika/SyncIntervalSeconds` | `60` | How often a client publishes its animation set and reads the others'. |
 | `Debug/DiagnosticsLog` | `true` | Every line this addon writes, controller swaps and sync included, is gated by this. |
 
-`NostalgiaMode` can be changed in game with Configuration Manager, but it only takes effect when the next raid loads. Flipping it in raid leaves the current raid on the set it started with.
+`NostalgiaMode` can be flipped in game with Configuration Manager as soon as you are out of a raid; no game restart is needed. Flipping it during a raid leaves the current raid on the set it started with.
+
+Builds before 6.8.0 also wrote a `[Sprint pose]` section. It no longer does anything and is removed from the config file on load.
 
 ## Troubleshooting
 
@@ -59,7 +61,7 @@ The bundles are the same ones the 4.1.6 release ships. They are 2018.4 asset bun
 * **Quick throw does nothing.** It runs only with `NostalgiaMode` on, while you are alive, standing still (not sprinting), not already throwing, and it needs a grenade in the pockets, rig, secure container or backpack. Press `G`. Failures log `[Grenade] ...` lines when `Debug/DiagnosticsLog` is on.
 * **The gun is left unequipped after a quick throw.** Fixed in 6.7.1: the last weapon is restored from the throw's own used callback, the moment the grenade leaves the hand, exactly like the 4.1 addon. Re-equipping after the throw controller had already ended was too late and left empty hands.
 * **The grenade flies off to the side while leaning.** Fixed in 6.7.1: the lateral component of both the spawn position and the throw direction is removed, so the grenade leaves along the camera axis, on the crosshair.
-* **The weapon looks wrong after changing `NostalgiaMode`.** The value is read at player creation, so leave the raid and re-enter; the current raid keeps the set it started with.
+* **The weapon looks wrong after changing `NostalgiaMode`.** That only happens when the toggle was changed inside a raid, which is deliberately ignored. Change it out of raid; the current raid keeps the set it started with.
 * **Co-op players still look vanilla.** The other clients need this addon and the sync server. The client publishes every `Fika/SyncIntervalSeconds` (60 s by default).
 
 ## Building

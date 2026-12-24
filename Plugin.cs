@@ -22,7 +22,7 @@ public class Plugin : BasePlugin
 
     public const string Name = "Classic Movement - Old Animations";
 
-    public const string Version = "6.7.1";
+    public const string Version = "6.8.0";
 
     public const string ClassicMovementGuid = "com.boogle.classicmovement";
 
@@ -43,7 +43,8 @@ public class Plugin : BasePlugin
             "NostalgiaMode",
             false,
             "True = 2020-era Tarkov animations for your character. False = the vanilla animation set. "
-            + "Toggle this on or off before a raid; changing it while in raid takes effect next raid. "
+            + "The toggle applies immediately whenever you are not in a raid. Changing it during a raid "
+            + "takes effect next raid. "
             + "Movement itself comes from Classic Movement, so keep NoInertia on for the old movement.");
 
         SyncIntervalSeconds = Config.Bind(
@@ -64,6 +65,8 @@ public class Plugin : BasePlugin
                 "Writes controller and movement details to the BepInEx log.",
                 null,
                 new ConfigurationManagerAttributes { IsAdvanced = true }));
+
+        RemoveObsoleteSettings();
 
         ModLog.Info($"Loading: {Name} {Version}");
 
@@ -89,9 +92,16 @@ public class Plugin : BasePlugin
 
         NostalgiaMode.SettingChanged += (_, _) =>
         {
-            // The animation set is chosen when the player is created, so a raid that is
-            // already running keeps the set it started with.
-            ModLog.Warning("[NostalgiaMode] Changed in raid; the new value applies next raid.");
+            // Swapping controllers under a live player is what produced the odd weapon
+            // poses, so a raid that is already running keeps the set it started with.
+            if (AnimationModes.IsInRaid())
+            {
+                ModLog.Warning("[NostalgiaMode] Changed in raid; the new value applies next raid.");
+                return;
+            }
+
+            AnimationModes.SetEnabled(NostalgiaMode.Value && AnimationBundles.Loaded);
+            AnimationSync.ForcePublishSelfMode();
         };
 
         if (ModLog.Enabled)
@@ -100,6 +110,48 @@ public class Plugin : BasePlugin
         }
 
         ModLog.Info($"Completed: {Name}");
+    }
+
+    /// <summary>
+    /// Drops the [Sprint pose] section the old builds wrote. Its keys are unbound now, so
+    /// they sit in BepInEx's orphaned entries and are re-saved forever. They have to be
+    /// removed there; the file edit alone would come back on the next save.
+    /// </summary>
+    private void RemoveObsoleteSettings()
+    {
+        try
+        {
+            var orphaned = typeof(ConfigFile)
+                .GetProperty("OrphanedEntries", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                ?.GetValue(Config) as System.Collections.IDictionary;
+
+            if (orphaned == null)
+            {
+                return;
+            }
+
+            var removed = false;
+
+            foreach (var key in new[] { "Enabled", "Pitch", "Roll", "Down" })
+            {
+                var definition = new ConfigDefinition("Sprint pose", key);
+
+                if (orphaned.Contains(definition))
+                {
+                    orphaned.Remove(definition);
+                    removed = true;
+                }
+            }
+
+            if (removed)
+            {
+                Config.Save();
+            }
+        }
+        catch
+        {
+            // Never a reason to fail the load; a stale section is harmless.
+        }
     }
 
     private static void WarnIfClassicMovementKeepsInertia()

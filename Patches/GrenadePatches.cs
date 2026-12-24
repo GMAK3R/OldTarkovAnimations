@@ -312,6 +312,16 @@ public class GrenadeCenterPositionPatch : ModulePatch
             }
 
             __result = camera.position + camera.forward * depth;
+
+            // The centering can put the point into a wall the original hand position was
+            // clear of, so run the game's own obstacle correction on the new point.
+            var player = __instance._player;
+
+            if (player != null
+                && EFT.Player.BaseGrenadeHandsController.CheckHandsToBodyObstacles(player, __result, out _, out var corrected))
+            {
+                __result = corrected;
+            }
         }
         catch (Exception ex)
         {
