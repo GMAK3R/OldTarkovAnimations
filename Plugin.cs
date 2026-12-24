@@ -22,7 +22,7 @@ public class Plugin : BasePlugin
 
     public const string Name = "Classic Movement - Old Animations";
 
-    public const string Version = "6.2.2";
+    public const string Version = "6.3.0";
 
     public const string ClassicMovementGuid = "com.boogle.classicmovement";
 
@@ -33,14 +33,6 @@ public class Plugin : BasePlugin
     internal static ConfigEntry<float> SyncIntervalSeconds;
 
     internal static ConfigEntry<bool> DiagnosticsLog;
-
-    internal static ConfigEntry<bool> SprintPoseEnabled;
-
-    internal static ConfigEntry<float> SprintPosePitch;
-
-    internal static ConfigEntry<float> SprintPoseRoll;
-
-    internal static ConfigEntry<float> SprintPoseDown;
 
     public override void Load()
     {
@@ -62,37 +54,17 @@ public class Plugin : BasePlugin
             new ConfigDescription(
                 "How often (in seconds) the client publishes its animation set and picks up the other players' sets. "
                 + "Lower it for faster propagation when testing.",
-                new AcceptableValueRange<float>(5f, 300f)));
-
-        SprintPoseEnabled = Config.Bind(
-            "Sprint pose",
-            "Enabled",
-            false,
-            "Procedural sprint weapon offset, off by default. The authentic sprint pose needs to be authored into the 5.0 weapon prefab controllers; this is only a stand-in.");
-
-        SprintPosePitch = Config.Bind(
-            "Sprint pose",
-            "Pitch",
-            60f,
-            new ConfigDescription("How far the muzzle drops while sprinting (degrees).", new AcceptableValueRange<float>(0f, 120f)));
-
-        SprintPoseRoll = Config.Bind(
-            "Sprint pose",
-            "Roll",
-            -30f,
-            new ConfigDescription("Sideways tilt of the weapon while sprinting (degrees).", new AcceptableValueRange<float>(-90f, 90f)));
-
-        SprintPoseDown = Config.Bind(
-            "Sprint pose",
-            "Down",
-            0.1f,
-            new ConfigDescription("How far the weapon drops while sprinting (metres).", new AcceptableValueRange<float>(0f, 0.5f)));
+                new AcceptableValueRange<float>(5f, 300f),
+                new ConfigurationManagerAttributes { IsAdvanced = true }));
 
         DiagnosticsLog = Config.Bind(
             "Debug",
             "DiagnosticsLog",
             true,
-            "Writes controller swap details to the BepInEx log.");
+            new ConfigDescription(
+                "Writes controller and movement details to the BepInEx log.",
+                null,
+                new ConfigurationManagerAttributes { IsAdvanced = true }));
 
         var pluginDirectory = Path.GetDirectoryName(typeof(Plugin).Assembly.Location) ?? Environment.CurrentDirectory;
 
@@ -104,11 +76,6 @@ public class Plugin : BasePlugin
 
         Enable(new CreateBodyAnimatorPatch());
         Enable(new SetupAnimatorControllerPatch());
-
-        if (SprintPoseEnabled.Value)
-        {
-            Enable(new WeaponSprintPosePatch());
-        }
 
         AddComponent<SyncBehaviour>();
 

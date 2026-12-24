@@ -21,10 +21,7 @@ internal static class MovementDiagnostics
 
     public static void Tick()
     {
-        // Deliberately not gated on the Debug/DiagnosticsLog config entry: an old
-        // config file keeps the value it was created with, and these lines only run
-        // while the old animation set is active.
-        if (!AnimationModes.Enabled)
+        if (Plugin.DiagnosticsLog?.Value != true || !AnimationModes.Enabled)
         {
             return;
         }

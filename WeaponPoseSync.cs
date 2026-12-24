@@ -1,4 +1,3 @@
-using ClassicMovement.OldAnimations.Patches;
 using Comfort.Common;
 using EFT;
 using System;
@@ -53,7 +52,6 @@ internal static class WeaponPoseSync
             }
 
             var sprint = movementContext.IsSprintEnabled;
-            WeaponSprintPose.Sprinting = sprint;
 
             // 4.1's MovementContext.SetPatrol raises IsInPatrol and calls
             // HandsAnimator.SetPatrol(...), which is the animation that lowers the
@@ -70,7 +68,7 @@ internal static class WeaponPoseSync
 
             var animator = player.BodyAnimatorCommon;
 
-            if (animator != null && !ReferenceEquals(player, _loggedPlayer))
+            if (animator != null && Plugin.DiagnosticsLog.Value && !ReferenceEquals(player, _loggedPlayer))
             {
                 _loggedPlayer = player;
                 LogLayers(animator, Math.Min(animator.layerCount, 4));
@@ -97,7 +95,7 @@ internal static class WeaponPoseSync
                 // body and hands graphs when the sprint state changes.
                 WeaponGraphRefresh.Refresh(player);
 
-                if (Time.realtimeSinceStartup >= _nextLog)
+                if (Plugin.DiagnosticsLog.Value && Time.realtimeSinceStartup >= _nextLog)
                 {
                     _nextLog = Time.realtimeSinceStartup + 1f;
                     Plugin.LogSource.LogInfo($"[WeaponPose] sprint={sprint}.");
