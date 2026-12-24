@@ -244,11 +244,28 @@ public class GrenadeCenterThrowPatch : ModulePatch
             }
 
             var weaponAnimation = player.ProceduralWeaponAnimation;
-            var container = weaponAnimation?.CameraContainer;
+
+            if (weaponAnimation == null)
+            {
+                return null;
+            }
+
+            // HandsContainer.CameraTransform is the "Cam" child of CameraContainer, i.e. the
+            // first person camera rig the weapon sway is driven from.
+            var hands = weaponAnimation.HandsContainer;
+
+            if (hands != null && hands.CameraTransform != null)
+            {
+                return hands.CameraTransform;
+            }
+
+            var container = weaponAnimation.CameraContainer;
 
             if (container != null)
             {
-                return container.transform;
+                var child = container.transform.Find("Cam");
+
+                return child != null ? child : container.transform;
             }
 
             var main = Camera.main;
