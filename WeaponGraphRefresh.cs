@@ -68,7 +68,7 @@ internal static class WeaponGraphRefresh
             if (!_loggedFailure)
             {
                 _loggedFailure = true;
-                Plugin.LogSource.LogWarning($"Weapon graph refresh failed: {ex.Message}");
+                ModLog.Warning($"Weapon graph refresh failed: {ex.Message}");
             }
         }
     }

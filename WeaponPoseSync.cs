@@ -98,13 +98,13 @@ internal static class WeaponPoseSync
                 if (Plugin.DiagnosticsLog.Value && Time.realtimeSinceStartup >= _nextLog)
                 {
                     _nextLog = Time.realtimeSinceStartup + 1f;
-                    Plugin.LogSource.LogInfo($"[WeaponPose] sprint={sprint}.");
+                    ModLog.Info($"[WeaponPose] sprint={sprint}.");
                 }
             }
         }
         catch (Exception ex)
         {
-            Plugin.LogSource.LogWarning($"[WeaponPose] sync failed: {ex.Message}");
+            ModLog.Warning($"[WeaponPose] sync failed: {ex.Message}");
         }
     }
 
@@ -119,11 +119,11 @@ internal static class WeaponPoseSync
                 text += $"{i}='{animator.GetLayerName(i)}' w={animator.GetLayerWeight(i):0.00} ";
             }
 
-            Plugin.LogSource.LogInfo($"[WeaponPose] body layers: {text}");
+            ModLog.Info($"[WeaponPose] body layers: {text}");
         }
         catch (Exception ex)
         {
-            Plugin.LogSource.LogWarning($"[WeaponPose] could not read the layer names: {ex.Message}");
+            ModLog.Warning($"[WeaponPose] could not read the layer names: {ex.Message}");
         }
     }
 }

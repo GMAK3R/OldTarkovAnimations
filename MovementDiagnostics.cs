@@ -61,7 +61,7 @@ internal static class MovementDiagnostics
 
             if (movementContext == null)
             {
-                Plugin.LogSource.LogWarning("[MoveDiag] MovementContext is null");
+                ModLog.Warning("[MoveDiag] MovementContext is null");
                 return;
             }
 
@@ -112,7 +112,7 @@ internal static class MovementDiagnostics
                 }
             }
 
-            Plugin.LogSource.LogWarning(
+            ModLog.Warning(
                 $"[MoveDiag] ctx={movementContext.GetType().Name} ctrl={controllerName} layers={layerCount} "
                 + $"anim={animatorState} baseW={(animator != null && layerCount > 0 ? animator.GetLayerWeight(0) : -1f):0.00} "
                 + $"state={movementContext.CurrentState?.Name}/{movementContext.CurrentState?.Type} "
@@ -128,7 +128,7 @@ internal static class MovementDiagnostics
         }
         catch (Exception ex)
         {
-            Plugin.LogSource.LogWarning($"[MoveDiag] failed: {ex.Message}");
+            ModLog.Warning($"[MoveDiag] failed: {ex.Message}");
         }
     }
 }

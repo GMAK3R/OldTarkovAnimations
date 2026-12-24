@@ -38,7 +38,7 @@ public class SyncBehaviour : MonoBehaviour
         }
         catch (Exception ex)
         {
-            Plugin.LogSource?.LogWarning($"[FikaSync] Tick failed: {ex.Message}");
+            ModLog.Warning($"[FikaSync] Tick failed: {ex.Message}");
         }
     }
 }

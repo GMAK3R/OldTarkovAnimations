@@ -45,7 +45,7 @@ internal static class AnimationModes
             ApplyToAll(force: true, refreshState: true);
         }
 
-        Plugin.LogSource.LogInfo($"[NostalgiaMode] {(Enabled ? "ENABLED" : "DISABLED")}{(live ? ", swapped live player controllers." : string.Empty)}");
+        ModLog.Info($"[NostalgiaMode] {(Enabled ? "ENABLED" : "DISABLED")}{(live ? ", swapped live player controllers." : string.Empty)}");
     }
 
     public static void CaptureVanillaController(RuntimeAnimatorController controller)
@@ -97,7 +97,7 @@ internal static class AnimationModes
             if (controller != null)
             {
                 VanillaController = controller;
-                Plugin.LogSource.LogInfo("Captured the vanilla player animator controller from the game assets.");
+                ModLog.Info("Captured the vanilla player animator controller from the game assets.");
             }
 
             return controller;
@@ -107,7 +107,7 @@ internal static class AnimationModes
             if (!_loggedVanillaFailure)
             {
                 _loggedVanillaFailure = true;
-                Plugin.LogSource.LogWarning($"Could not read the vanilla animator controller from the game assets: {ex.Message}");
+                ModLog.Warning($"Could not read the vanilla animator controller from the game assets: {ex.Message}");
             }
 
             return null;
@@ -202,13 +202,13 @@ internal static class AnimationModes
 
             if (Plugin.DiagnosticsLog.Value)
             {
-                Plugin.LogSource.LogInfo(
+                ModLog.Info(
                     $"[NostalgiaMode] {PlayerLabel(player)} now uses the {(useOld ? "old" : "vanilla")} controller ({animator.layerCount} layers).");
             }
         }
         catch (Exception ex)
         {
-            Plugin.LogSource.LogWarning($"Could not apply the animation controller: {ex.Message}");
+            ModLog.Warning($"Could not apply the animation controller: {ex.Message}");
         }
     }
 
@@ -272,7 +272,7 @@ internal static class AnimationModes
             {
                 _nextForcedLocalFix = Time.realtimeSinceStartup + 5f;
 
-                Plugin.LogSource.LogWarning(
+                ModLog.Warning(
                     "[NostalgiaMode] The local player is not using the old animation controller; re-applying it.");
 
                 Apply(player, force: true);
@@ -291,7 +291,7 @@ internal static class AnimationModes
             {
                 _verifiedLocalPlayer = player;
 
-                Plugin.LogSource.LogError(
+                ModLog.Error(
                     "[NostalgiaMode] Could not rebuild the movement states from the old animator. The animation bundle may not "
                     + "load correctly on this Unity version; rebuild it with Unity 6000.5.7f1. Reverting to vanilla animations "
                     + "so the player can move.");
@@ -305,7 +305,7 @@ internal static class AnimationModes
         }
         catch (Exception ex)
         {
-            Plugin.LogSource.LogWarning($"Could not verify the local player's animation controller: {ex.Message}");
+            ModLog.Warning($"Could not verify the local player's animation controller: {ex.Message}");
         }
     }
 
@@ -330,7 +330,7 @@ internal static class AnimationModes
         }
         catch (Exception ex)
         {
-            Plugin.LogSource.LogWarning($"Could not revert to the vanilla animator: {ex.Message}");
+            ModLog.Warning($"Could not revert to the vanilla animator: {ex.Message}");
         }
     }
 
@@ -351,18 +351,18 @@ internal static class AnimationModes
             if (config.UseBodyFastAnimator)
             {
                 config.UseBodyFastAnimator = false;
-                Plugin.LogSource.LogInfo("Disabled UseBodyFastAnimator so the body controller can be swapped at runtime.");
+                ModLog.Info("Disabled UseBodyFastAnimator so the body controller can be swapped at runtime.");
             }
 
             if (config.UseSpiritPlayer)
             {
                 config.UseSpiritPlayer = false;
-                Plugin.LogSource.LogInfo("Disabled UseSpiritPlayer because the old animation set does not support the spirit player.");
+                ModLog.Info("Disabled UseSpiritPlayer because the old animation set does not support the spirit player.");
             }
         }
         catch (Exception ex)
         {
-            Plugin.LogSource.LogWarning($"Could not adjust the animator settings: {ex.Message}");
+            ModLog.Warning($"Could not adjust the animator settings: {ex.Message}");
         }
     }
 
@@ -389,7 +389,7 @@ internal static class AnimationModes
         }
         catch (Exception ex)
         {
-            Plugin.LogSource.LogWarning($"Could not restore the animator settings: {ex.Message}");
+            ModLog.Warning($"Could not restore the animator settings: {ex.Message}");
         }
     }
 
@@ -474,7 +474,7 @@ internal static class AnimationModes
         }
         catch (Exception ex)
         {
-            Plugin.LogSource.LogWarning($"Could not rebind the body animator: {ex.Message}");
+            ModLog.Warning($"Could not rebind the body animator: {ex.Message}");
         }
     }
 
@@ -504,7 +504,7 @@ internal static class AnimationModes
         }
         catch (Exception ex)
         {
-            Plugin.LogSource.LogWarning($"Could not reset the PlayerAnimator caches: {ex.Message}");
+            ModLog.Warning($"Could not reset the PlayerAnimator caches: {ex.Message}");
         }
     }
 
@@ -562,7 +562,7 @@ internal static class AnimationModes
             }
             catch (Exception ex)
             {
-                Plugin.LogSource.LogWarning($"Could not exit the previous movement state: {ex.Message}");
+                ModLog.Warning($"Could not exit the previous movement state: {ex.Message}");
             }
 
             movementContext.PreviousState = null;
@@ -602,13 +602,13 @@ internal static class AnimationModes
             movementContext.PlayerAnimatorEnableProne(movementContext.IsInPronePose);
             movementContext.UpdateCharacterControllerSpeedLimit();
 
-            Plugin.LogSource.LogInfo($"Rebuilt the movement states for the old animation controller ({behaviours.Length} behaviours).");
+            ModLog.Info($"Rebuilt the movement states for the old animation controller ({behaviours.Length} behaviours).");
 
             return true;
         }
         catch (Exception ex)
         {
-            Plugin.LogSource.LogWarning($"Could not rebuild the movement states: {ex.Message}");
+            ModLog.Warning($"Could not rebuild the movement states: {ex.Message}");
             return false;
         }
     }
@@ -631,7 +631,7 @@ internal static class AnimationModes
         }
         catch (Exception ex)
         {
-            Plugin.LogSource.LogWarning($"Could not restore the base layer weight: {ex.Message}");
+            ModLog.Warning($"Could not restore the base layer weight: {ex.Message}");
         }
     }
 
@@ -714,7 +714,7 @@ internal static class AnimationModes
         }
         catch (Exception ex)
         {
-            Plugin.LogSource.LogWarning($"Could not list the players in the scene: {ex.Message}");
+            ModLog.Warning($"Could not list the players in the scene: {ex.Message}");
         }
 
         return players;

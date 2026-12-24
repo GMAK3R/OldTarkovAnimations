@@ -62,7 +62,7 @@ internal static class AnimationSync
 
                 if (_fikaPresent)
                 {
-                    Plugin.LogSource.LogInfo("[FikaSync] Fika detected; per-player animation sets enabled.");
+                    ModLog.Info("[FikaSync] Fika detected; per-player animation sets enabled.");
                 }
             }
 
@@ -263,14 +263,14 @@ internal static class AnimationSync
 
             if (_syncFailures == 3)
             {
-                Plugin.LogSource.LogWarning(
+                ModLog.Warning(
                     $"[FikaSync] Could not read the player animation sets ({error}). "
                     + "Make sure OldTarkovAnimationsServer is installed on the host's server.");
             }
             else if (_syncFailures >= 10)
             {
                 _syncDisabled = true;
-                Plugin.LogSource.LogWarning("[FikaSync] Player animation sync stopped for this session.");
+                ModLog.Warning("[FikaSync] Player animation sync stopped for this session.");
             }
 
             return;
@@ -312,7 +312,7 @@ internal static class AnimationSync
         }
         catch (Exception ex)
         {
-            Plugin.LogSource.LogWarning($"[FikaSync] Could not apply the synced animation sets: {ex.Message}");
+            ModLog.Warning($"[FikaSync] Could not apply the synced animation sets: {ex.Message}");
         }
     }
 
@@ -341,7 +341,7 @@ internal static class AnimationSync
             if (!_loggedHttpUnavailable)
             {
                 _loggedHttpUnavailable = true;
-                Plugin.LogSource.LogWarning($"[FikaSync] SPT HTTP client unavailable, animation sync disabled: {ex.Message}");
+                ModLog.Warning($"[FikaSync] SPT HTTP client unavailable, animation sync disabled: {ex.Message}");
             }
 
             return null;

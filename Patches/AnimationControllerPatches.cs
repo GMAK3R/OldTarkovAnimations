@@ -31,7 +31,7 @@ public class CreateBodyAnimatorPatch : ModulePatch
         }
         catch (Exception ex)
         {
-            Plugin.LogSource.LogError($"CreateBodyAnimatorPatch prefix failed: {ex}");
+            ModLog.Error($"CreateBodyAnimatorPatch prefix failed: {ex}");
         }
     }
 
@@ -49,7 +49,7 @@ public class CreateBodyAnimatorPatch : ModulePatch
         }
         catch (Exception ex)
         {
-            Plugin.LogSource.LogError($"CreateBodyAnimatorPatch postfix failed: {ex}");
+            ModLog.Error($"CreateBodyAnimatorPatch postfix failed: {ex}");
         }
     }
 }
@@ -96,7 +96,7 @@ public class SetupAnimatorControllerPatch : ModulePatch
         }
         catch (Exception ex)
         {
-            Plugin.LogSource.LogError($"SetupAnimatorControllerPatch failed: {ex}");
+            ModLog.Error($"SetupAnimatorControllerPatch failed: {ex}");
         }
     }
 }

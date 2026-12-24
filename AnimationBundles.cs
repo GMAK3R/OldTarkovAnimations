@@ -72,7 +72,7 @@ internal static class AnimationBundles
                 || !File.Exists(clipsPath)
                 || !File.Exists(controllerPath))
             {
-                Plugin.LogSource.LogError("Old animation bundles are missing; the old animation set stays off.");
+                ModLog.Error("Old animation bundles are missing; the old animation set stays off.");
                 return;
             }
 
@@ -95,7 +95,7 @@ internal static class AnimationBundles
 
             if (controllerBundle == null)
             {
-                Plugin.LogSource.LogError($"Could not load the old animation controller bundle: {controllerPath}");
+                ModLog.Error($"Could not load the old animation controller bundle: {controllerPath}");
                 return;
             }
 
@@ -112,24 +112,24 @@ internal static class AnimationBundles
 
             if (OldController == null)
             {
-                Plugin.LogSource.LogError($"Player_anim_controller was not found in {controllerPath}");
+                ModLog.Error($"Player_anim_controller was not found in {controllerPath}");
                 return;
             }
 
             var boundClips = OldController.animationClips;
 
-            Plugin.LogSource.LogInfo(
+            ModLog.Info(
                 $"Loaded the old animation controller and clips into memory ({boundClips?.Length ?? 0} clips bound to the controller).");
 
             if (boundClips == null || boundClips.Length == 0)
             {
-                Plugin.LogSource.LogError(
+                ModLog.Error(
                     "The old controller reports no animation clips. Its dependency bundles did not resolve, so it cannot animate or move the character.");
             }
         }
         catch (Exception ex)
         {
-            Plugin.LogSource.LogError($"Failed to load the old animation set: {ex}");
+            ModLog.Error($"Failed to load the old animation set: {ex}");
         }
     }
 
@@ -139,7 +139,7 @@ internal static class AnimationBundles
 
         if (bundle == null)
         {
-            Plugin.LogSource.LogWarning($"Could not load the {label} bundle: {path}");
+            ModLog.Warning($"Could not load the {label} bundle: {path}");
             return null;
         }
 
@@ -149,7 +149,7 @@ internal static class AnimationBundles
 
         var clips = bundle.LoadAllAssets(typeof(AnimationClip));
 
-        Plugin.LogSource.LogInfo($"Loaded {clips?.Length ?? 0} {label} clips.");
+        ModLog.Info($"Loaded {clips?.Length ?? 0} {label} clips.");
 
         return clips;
     }
@@ -166,11 +166,11 @@ internal static class AnimationBundles
 
         if (required)
         {
-            Plugin.LogSource.LogError($"Missing required old animation bundle: {path}");
+            ModLog.Error($"Missing required old animation bundle: {path}");
         }
         else
         {
-            Plugin.LogSource.LogWarning($"Optional old animation bundle not found: {path}");
+            ModLog.Warning($"Optional old animation bundle not found: {path}");
         }
     }
 }

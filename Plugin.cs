@@ -22,7 +22,7 @@ public class Plugin : BasePlugin
 
     public const string Name = "Classic Movement - Old Animations";
 
-    public const string Version = "6.3.0";
+    public const string Version = "6.3.1";
 
     public const string ClassicMovementGuid = "com.boogle.classicmovement";
 
@@ -37,8 +37,6 @@ public class Plugin : BasePlugin
     public override void Load()
     {
         LogSource = Log;
-
-        LogSource.LogInfo($"Loading: {Name} {Version}");
 
         NostalgiaMode = Config.Bind(
             "General",
@@ -66,6 +64,8 @@ public class Plugin : BasePlugin
                 null,
                 new ConfigurationManagerAttributes { IsAdvanced = true }));
 
+        ModLog.Info($"Loading: {Name} {Version}");
+
         var pluginDirectory = Path.GetDirectoryName(typeof(Plugin).Assembly.Location) ?? Environment.CurrentDirectory;
 
         AnimationBundles.Load(pluginDirectory);
@@ -85,9 +85,12 @@ public class Plugin : BasePlugin
             AnimationSync.ForcePublishSelfMode();
         };
 
-        ModulePatch.Summarise(Name);
+        if (DiagnosticsLog.Value)
+        {
+            ModulePatch.Summarise(Name);
+        }
 
-        LogSource.LogInfo($"Completed: {Name}");
+        ModLog.Info($"Completed: {Name}");
     }
 
     private static void WarnIfClassicMovementKeepsInertia()
@@ -104,7 +107,7 @@ public class Plugin : BasePlugin
 
             if (noInertia == false)
             {
-                LogSource.LogWarning(
+                ModLog.Warning(
                     "Classic Movement has NoInertia off. The old animation set is made for the old movement states, "
                     + "so turn NoInertia on in ClassicMovementServer's settings.jsonc for the intended look.");
             }
@@ -123,7 +126,7 @@ public class Plugin : BasePlugin
         }
         catch (Exception ex)
         {
-            LogSource.LogError($"Failed to enable patch {patch.GetType().Name}: {ex}");
+            ModLog.Error($"Failed to enable patch {patch.GetType().Name}: {ex}");
         }
     }
 }
