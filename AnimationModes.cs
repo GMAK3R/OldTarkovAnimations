@@ -46,15 +46,30 @@ internal static class AnimationModes
         {
             ApplyToAll(force: true, refreshState: true);
 
-            // 4.1 re-created the local hands controller when switching back to vanilla,
-            // because the weapon/arms graph keeps the old state otherwise.
             if (!Enabled)
             {
                 try
                 {
                     if (Singleton<GameWorld>.Instantiated)
                     {
-                        HandsReequip.Request(Singleton<GameWorld>.Instance.MainPlayer);
+                        var player = Singleton<GameWorld>.Instance.MainPlayer;
+
+                        // The old set leaves the hands animator in the patrol pose. Nothing
+                        // in the vanilla sprint path clears it, so the gun keeps the lowered
+                        // pose until the state is reset here.
+                        try
+                        {
+                            player?.MovementContext?.SetPatrol(false);
+                        }
+                        catch
+                        {
+                            // SetPatrol is optional on stubs.
+                        }
+
+                        // 4.1 re-created the local hands controller when switching back to
+                        // vanilla, because the weapon/arms graph keeps the old state otherwise.
+                        HandsReequip.Request(player);
+                        ClearStaleAimingLimit(player);
                     }
                 }
                 catch
@@ -62,6 +77,10 @@ internal static class AnimationModes
                     // No local player in the menu.
                 }
             }
+
+            // The sprint cache belongs to the set that was just replaced; the next tick has
+            // to push the current sprint/aim state into whichever graph is active now.
+            WeaponPoseSync.ResetState();
         }
 
         if (ModLog.Enabled)
@@ -226,6 +245,7 @@ internal static class AnimationModes
             {
                 RebuildMovementStates(player);
                 WeaponGraphRefresh.Refresh(player);
+                ClearStaleAimingLimit(player);
             }
 
             if (ModLog.Enabled)
@@ -663,6 +683,53 @@ internal static class AnimationModes
         catch (Exception ex)
         {
             ModLog.Warning($"Could not restore the base layer weight: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// The 4.1 addon's ClearStaleAimingSlowdown: the aiming speed limit can survive the
+    /// swap and keeps the character slow while the weapon is down. It only gets cleared
+    /// when the player is really not aiming.
+    /// </summary>
+    internal static void ClearStaleAimingLimit(Player player)
+    {
+        try
+        {
+            var movementContext = player?.MovementContext;
+            var limits = movementContext?._speedLimits;
+
+            if (limits == null || !limits.ContainsKey(Player.ESpeedLimit.Aiming) || IsAiming(player))
+            {
+                return;
+            }
+
+            movementContext.RemoveStateSpeedLimit(Player.ESpeedLimit.Aiming);
+            ModLog.Info("[Aim] Cleared the stale aiming speed limit.");
+        }
+        catch (Exception ex)
+        {
+            ModLog.Warning($"Could not clear the aiming speed limit: {ex.Message}");
+        }
+    }
+
+    private static bool IsAiming(Player player)
+    {
+        try
+        {
+            var hands = player.HandsController;
+
+            if (hands != null && hands.IsAiming)
+            {
+                return true;
+            }
+
+            var weaponAnimation = player.ProceduralWeaponAnimation;
+
+            return weaponAnimation != null && weaponAnimation.IsAiming;
+        }
+        catch
+        {
+            return false;
         }
     }
 

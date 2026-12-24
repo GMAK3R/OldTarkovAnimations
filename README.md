@@ -10,10 +10,11 @@ This is the addon to [Classic Movement](https://github.com/TheBoogle/ClassicMove
 * In a Fika raid, publishes the animation set your client uses to the server and reads the other players' sets back, so every player sees the right animations on everyone else. This is what the separate [server mod](https://github.com/GMAK3R/OldTarkovAnimationsServer) is for.
 * Turns off `UseBodyFastAnimator` and `UseSpiritPlayer` while the old set is active, because a fast animator graph cannot be swapped at runtime.
 * Restores the pre-12.12 recoil while the old set is active: the 12.10 up/back ratios with the 1.864 first-shot boost. With `NostalgiaMode` off the vanilla recoil runs untouched.
+* Restores the old quick throw: the priority list also reads grenades from the backpack, tactical vest, pockets and secure container, the quick-slot HUD follows that list when grenades are picked up or dropped, and flashbangs use the 4.1 throw offset. Off = the vanilla handlers.
 
-`NostalgiaMode` flips all of it live in raid: body animator and recoil. Off always means the vanilla behaviour.
+`NostalgiaMode` flips all of it live in raid: body animator, recoil and grenades. Off always means the vanilla behaviour.
 
-Quick throw (backpack grenade priority list, quick-slot HUD refresh, flashbang throw offset) is not part of the addon right now. The 4.1 port is kept in git (`e236ab1`) for when it gets wired back in.
+Flipping the toggle in raid follows the 4.1 sequence: the body animator is rebound and its caches reset, the patrol pose is cleared, the stale aiming speed limit is dropped, and switching back to vanilla re-creates the hands controller, re-attaches the firearm animation data and refreshes the weapon graph after the weapon is back in the hands.
 
 The movement itself still comes from Classic Movement. Set `NoInertia` to `true` in `SPT_Runtime/user/mods/ClassicMovementServer/Config/settings.jsonc`; the old animations are made for the old movement states.
 
@@ -54,7 +55,8 @@ The bundles are the same ones the 4.1.6 release ships. They are 2018.4 asset bun
 * **The character cannot move with the old animation set on.** Fixed in 6.0.3: the addon no longer writes the controller's default layer weights back. Both controllers serialize the Base Layer (layer 0) with weight 0 and the game raises it to 1 during player init; resetting it muted the base layer, which froze the body and killed root motion. 6.0.2 logs a `[MoveDiag]` line once per second for the first three minutes of a raid (turn it off with `Debug/DiagnosticsLog`). It prints the movement context type, controller and layer count, current animator state, current movement state, input direction, distance moved, root-motion delta and the main animator parameters — enough to tell an animator that never leaves idle from a root-motion problem.
 * **The character cannot move with the old animation set on (old text).** The movement states have to be rebuilt from the swapped animator's state behaviours (the 4.1 addon did this too). 6.0.1 rebuilds them on spawn and after any controller change; if that fails, it reverts the local player to the vanilla controller instead of leaving them stuck. Check `BepInEx/LogOutput.log` for `[NostalgiaMode]` lines.
 * **`Could not rebuild the movement states from the old animator`.** The 2018 animation bundles did not bind on Unity 6. Rebuild them with Unity `6000.5.7f1`; until then the addon falls back to vanilla animations for that raid.
-* **Recoil looks vanilla with the old set on.** Recoil follows `NostalgiaMode`; check the `[NostalgiaMode] ENABLED` line in the log. If the patch failed to bind, the log has `Recoil patch failed`.
+* **Recoil or quick throw looks vanilla with the old set on.** Both follow `NostalgiaMode`; check the `[NostalgiaMode] ENABLED` line in the log. If the recoil patch failed to bind, the log has `Recoil patch failed`.
+* **The weapon animates oddly after toggling back to vanilla.** Fixed in 6.6.0: the 4.1 routine waits for the re-equipped firearm controller and re-attaches the procedural weapon animation's firearm data before refreshing the weapon graph, and the patrol pose is cleared on switch-off. Before that the graph was refreshed while the hands were still empty, which left the hold poses wrong.
 * **Co-op players still look vanilla.** The other clients need this addon and the sync server. The client publishes every `Fika/SyncIntervalSeconds` (60 s by default).
 
 ## Building

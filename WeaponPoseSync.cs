@@ -23,6 +23,16 @@ internal static class WeaponPoseSync
     private static bool? _lastSprint;
     private static float _nextLog;
 
+    /// <summary>
+    /// Forgets the last pushed sprint state. The body/hands graphs are replaced on a
+    /// NostalgiaMode toggle, so the next tick has to push everything again.
+    /// </summary>
+    public static void ResetState()
+    {
+        _lastSprint = null;
+        _loggedPlayer = null;
+    }
+
     public static void Tick()
     {
         if (!AnimationModes.Enabled)
