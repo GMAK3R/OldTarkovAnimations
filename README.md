@@ -7,7 +7,7 @@ This is the addon to [Classic Movement](https://github.com/TheBoogle/ClassicMove
 ## What it does
 
 * Loads the old animation bundles from `BepInEx/plugins/ClassicMovement/bundles/` and swaps the body animator controller of the player.
-* In a Fika raid, publishes the animation set your client uses to the server and reads the other players' sets back, so every player sees the right animations on everyone else. This is what the separate [server mod](https://github.com/GMAK3R/OldTarkovAnimationsServer) is for.
+* In a Fika raid, publishes the animation set your client uses to the server and reads the other players' sets back, so every player sees the right animations on everyone else. This is what the bundled server half (`SPT_Runtime/user/mods/OldTarkovAnimationsServer`) is for.
 * Turns off `UseBodyFastAnimator` and `UseSpiritPlayer` while the old set is active, because a fast animator graph cannot be swapped at runtime.
 * Restores the pre-12.12 recoil while the old set is active: the 12.10 up/back ratios with the 1.864 first-shot boost. With `NostalgiaMode` off the vanilla recoil runs untouched.
 * Restores the old quick throw: the priority list also reads grenades from the backpack, tactical vest, pockets and secure container, the quick-slot HUD follows that list when grenades are picked up or dropped, and flashbangs use the 4.1 throw offset. Off = the vanilla handlers.
@@ -23,7 +23,7 @@ The movement itself still comes from Classic Movement. Set `NoInertia` to `true`
 * SPT 5.0.x
 * Classic Movement 2.0.0 or newer (hard dependency, `com.boogle.classicmovement`)
 * Fika 3.0.0 for co-op (optional)
-* The server half of this addon for Fika sync: [OldTarkovAnimationsServer](https://github.com/GMAK3R/OldTarkovAnimationsServer)
+* The server half of the addon for Fika sync ships in the same zip (`SPT_Runtime/user/mods/OldTarkovAnimationsServer`).
 
 ## Installation
 
