@@ -181,6 +181,129 @@ internal static class GrenadeQuickSlotSync
 }
 
 /// <summary>
+/// Keeps the throw on the crosshair while the old set is on. Both the spawn point and the
+/// throw direction come from the grenade hand bone, and leaning rotates that bone, so the
+/// grenade leaves the hand off to the side. This drops the lateral component and throws
+/// along the camera instead.
+/// </summary>
+public class GrenadeCenterThrowPatch : ModulePatch
+{
+    protected override MethodBase GetTargetMethod()
+    {
+        return AccessTools.Method(typeof(EFT.Player.BaseGrenadeHandsController), "ThrowGrenadeInner");
+    }
+
+    [PatchPrefix]
+    private static void Prefix(EFT.Player.BaseGrenadeHandsController __instance, ref Vector3 __3)
+    {
+        var camera = GetAimCamera(__instance);
+
+        if (camera == null)
+        {
+            return;
+        }
+
+        try
+        {
+            var lateral = Vector3.Dot(__3, camera.right);
+
+            if (Mathf.Abs(lateral) < 0.0001f)
+            {
+                return;
+            }
+
+            var magnitude = __3.magnitude;
+
+            __3 -= camera.right * lateral;
+
+            if (__3.sqrMagnitude > 0.000001f)
+            {
+                __3 = __3.normalized * magnitude;
+            }
+        }
+        catch (Exception ex)
+        {
+            ModLog.Warning($"Grenade center direction patch failed: {ex.Message}");
+        }
+    }
+
+    internal static Transform GetAimCamera(EFT.Player.BaseGrenadeHandsController controller)
+    {
+        if (!AnimationModes.Enabled)
+        {
+            return null;
+        }
+
+        try
+        {
+            var player = controller._player;
+
+            if (player == null || !player.IsYourPlayer)
+            {
+                return null;
+            }
+
+            var weaponAnimation = player.ProceduralWeaponAnimation;
+            var container = weaponAnimation?.CameraContainer;
+
+            if (container != null)
+            {
+                return container.transform;
+            }
+
+            var main = Camera.main;
+
+            return main != null ? main.transform : null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+}
+
+/// <summary>
+/// The spawn half of the center throw: the original hand position is projected onto the
+/// camera axis, so the grenade starts on the crosshair instead of beside it.
+/// </summary>
+public class GrenadeCenterPositionPatch : ModulePatch
+{
+    protected override MethodBase GetTargetMethod()
+    {
+        return AccessTools.Method(
+            typeof(EFT.Player.BaseGrenadeHandsController),
+            nameof(EFT.Player.BaseGrenadeHandsController.FindThrowPosition));
+    }
+
+    [PatchPostfix]
+    private static void Postfix(EFT.Player.BaseGrenadeHandsController __instance, ref Vector3 __result)
+    {
+        var camera = GrenadeCenterThrowPatch.GetAimCamera(__instance);
+
+        if (camera == null)
+        {
+            return;
+        }
+
+        try
+        {
+            var depth = Vector3.Dot(__result - camera.position, camera.forward);
+
+            if (depth < 0.15f)
+            {
+                depth = 0.15f;
+            }
+
+            __result = camera.position + camera.forward * depth;
+        }
+        catch (Exception ex)
+        {
+            ModLog.Warning($"Grenade center position patch failed: {ex.Message}");
+        }
+    }
+}
+
+/// <summary>
 /// The 4.1 flashbang throw offset for the quick throw controller.
 /// </summary>
 public class GrenadeFlashbangPositionPatch : ModulePatch

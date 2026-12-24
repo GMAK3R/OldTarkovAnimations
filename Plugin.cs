@@ -22,7 +22,7 @@ public class Plugin : BasePlugin
 
     public const string Name = "Classic Movement - Old Animations";
 
-    public const string Version = "6.7.0";
+    public const string Version = "6.7.1";
 
     public const string ClassicMovementGuid = "com.boogle.classicmovement";
 
@@ -81,6 +81,8 @@ public class Plugin : BasePlugin
         Enable(new GrenadeBackpackPatch());
         Enable(new GrenadeQuickSlotAddedPatch());
         Enable(new GrenadeQuickSlotRemovedPatch());
+        Enable(new GrenadeCenterPositionPatch());
+        Enable(new GrenadeCenterThrowPatch());
         Enable(new GrenadeFlashbangPositionPatch());
 
         AddComponent<SyncBehaviour>();

@@ -23,6 +23,7 @@ internal static class QuickThrow
 
     private static bool _throwInProgress;
     private static bool _sawQuickThrowController;
+    private static bool _usedCallbackAttached;
     private static float _watchdog;
 
     private static float _nextNoGrenadeLog;
@@ -74,6 +75,20 @@ internal static class QuickThrow
             return;
         }
 
+        // The 4.1 addon restored the weapon from the throw's own used callback, at the
+        // moment the grenade leaves the hand. Re-equipping after the controller is gone is
+        // too late: the game is already back in empty hands and the equip gets cancelled.
+        if (_usedCallbackAttached)
+        {
+            if (Time.realtimeSinceStartup >= _watchdog)
+            {
+                _throwInProgress = false;
+            }
+
+            return;
+        }
+
+        // Fallback for the case where the used callback could not be attached.
         if (player.HandsController is EFT.Player.QuickGrenadeThrowHandsController)
         {
             _sawQuickThrowController = true;
@@ -164,28 +179,31 @@ internal static class QuickThrow
 
         _throwInProgress = true;
         _sawQuickThrowController = false;
+        _usedCallbackAttached = false;
         _watchdog = Time.realtimeSinceStartup + WatchdogSeconds;
 
         try
         {
             Action<Result<IQuickGrenadeThrowController>> callback = result =>
             {
-                if (result.Succeed)
+                if (!result.Succeed)
                 {
+                    _throwInProgress = false;
+                    ModLog.Warning($"[Grenade] Quick throw failed: {result.Error}");
+
+                    try
+                    {
+                        player.TrySetLastEquippedWeapon(true, null);
+                    }
+                    catch
+                    {
+                        // Nothing equipped to restore.
+                    }
+
                     return;
                 }
 
-                _throwInProgress = false;
-                ModLog.Warning($"[Grenade] Quick throw failed: {result.Error}");
-
-                try
-                {
-                    player.TrySetLastEquippedWeapon(true, null);
-                }
-                catch
-                {
-                    // Nothing equipped to restore.
-                }
+                AttachUsedCallback(result.Value, player);
             };
 
             player.Proceed(grenade, callback, true);
@@ -194,6 +212,48 @@ internal static class QuickThrow
         {
             _throwInProgress = false;
             ModLog.Warning($"[Grenade] Could not quick throw: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// The 4.1 addon's SetOnUsedCallback: fires when the grenade leaves the hand, and that is
+    /// where the last weapon is restored. Without it the player is left in empty hands after
+    /// the throw.
+    /// </summary>
+    private static void AttachUsedCallback(IQuickGrenadeThrowController controller, Player player)
+    {
+        try
+        {
+            var quickThrow = controller.TryCast<EFT.Player.QuickGrenadeThrowHandsController>();
+
+            if (quickThrow == null)
+            {
+                return;
+            }
+
+            Callback<IQuickUseHandsController<ThrowWeap>> used = (Action<Result<IQuickUseHandsController<ThrowWeap>>>)(_ => usedCallback());
+
+            void usedCallback()
+            {
+                _throwInProgress = false;
+                _usedCallbackAttached = false;
+
+                try
+                {
+                    player.TrySetLastEquippedWeapon(true, null);
+                }
+                catch (Exception ex)
+                {
+                    ModLog.Warning($"[Grenade] Could not re-equip the last weapon after the throw: {ex.Message}");
+                }
+            }
+
+            quickThrow.SetOnUsedCallback(used);
+            _usedCallbackAttached = true;
+        }
+        catch (Exception ex)
+        {
+            ModLog.Warning($"[Grenade] Could not attach the quick throw used callback: {ex.Message}");
         }
     }
 

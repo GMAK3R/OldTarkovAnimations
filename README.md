@@ -11,7 +11,8 @@ This is the addon to [Classic Movement](https://github.com/TheBoogle/ClassicMove
 * Turns off `UseBodyFastAnimator` and `UseSpiritPlayer` while the old set is active, because a fast animator graph cannot be swapped at runtime.
 * Restores the pre-12.12 recoil while the old set is active: the 12.10 up/back ratios with the 1.864 first-shot boost. With `NostalgiaMode` off the vanilla recoil runs untouched.
 * Restores the old quick throw: the priority list also reads grenades from the backpack, tactical vest, pockets and secure container, the quick-slot HUD follows that list when grenades are picked up or dropped, and flashbangs use the 4.1 throw offset. Off = the vanilla handlers.
-* Brings back the 4.1 quick throw key: press **G** to throw the top priority grenade (backpack included) without switching weapons. Same key the 4.1 addon used.
+* Brings back the 4.1 quick throw key: press **G** to throw the top priority grenade (backpack included) without switching weapons. Same key the 4.1 addon used. The last weapon comes back the moment the grenade leaves the hand.
+* Throws go where you aim: with the old set on, the spawn point and the throw direction are taken from the camera axis instead of the leaned hand bone, so leaning no longer throws the grenade off to the side.
 
 `NostalgiaMode` is chosen when the player is created. Turn it on or off **before a raid**; changing it while in raid only logs that the new value applies next raid. Remote players still follow the Fika sync.
 
@@ -56,6 +57,8 @@ The bundles are the same ones the 4.1.6 release ships. They are 2018.4 asset bun
 * **`Could not rebuild the movement states from the old animator`.** The 2018 animation bundles did not bind on Unity 6. Rebuild them with Unity `6000.5.7f1`; until then the addon falls back to vanilla animations for that raid.
 * **Recoil or quick throw looks vanilla with the old set on.** Both follow `NostalgiaMode`; check the `[NostalgiaMode] ENABLED` line in the log. If the recoil patch failed to bind, the log has `Recoil patch failed`.
 * **Quick throw does nothing.** It runs only with `NostalgiaMode` on, while you are alive, standing still (not sprinting), not already throwing, and it needs a grenade in the pockets, rig, secure container or backpack. Press `G`. Failures log `[Grenade] ...` lines when `Debug/DiagnosticsLog` is on.
+* **The gun is left unequipped after a quick throw.** Fixed in 6.7.1: the last weapon is restored from the throw's own used callback, the moment the grenade leaves the hand, exactly like the 4.1 addon. Re-equipping after the throw controller had already ended was too late and left empty hands.
+* **The grenade flies off to the side while leaning.** Fixed in 6.7.1: the lateral component of both the spawn position and the throw direction is removed, so the grenade leaves along the camera axis, on the crosshair.
 * **The weapon looks wrong after changing `NostalgiaMode`.** The value is read at player creation, so leave the raid and re-enter; the current raid keeps the set it started with.
 * **Co-op players still look vanilla.** The other clients need this addon and the sync server. The client publishes every `Fika/SyncIntervalSeconds` (60 s by default).
 
