@@ -54,6 +54,20 @@ internal static class WeaponPoseSync
 
             var sprint = movementContext.IsSprintEnabled;
             WeaponSprintPose.Sprinting = sprint;
+
+            // 4.1's MovementContext.SetPatrol raises IsInPatrol and calls
+            // HandsAnimator.SetPatrol(...), which is the animation that lowers the
+            // first-person weapon while sprinting. The modern sprint path no longer
+            // calls it for the local player, so drive it here.
+            try
+            {
+                movementContext.SetPatrol(sprint);
+            }
+            catch
+            {
+                // SetPatrol is optional on stubs.
+            }
+
             var animator = player.BodyAnimatorCommon;
 
             if (animator != null && !ReferenceEquals(player, _loggedPlayer))

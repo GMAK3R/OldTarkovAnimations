@@ -7,7 +7,7 @@
     <Nullable>disable</Nullable>
     <AssemblyName>ClassicMovementOldAnimations</AssemblyName>
     <RootNamespace>ClassicMovement.OldAnimations</RootNamespace>
-    <Version>6.2.1</Version>
+    <Version>6.2.2</Version>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <OutputPath>bin\$(Configuration)\$(MSBuildProjectName)\$(AssemblyName)\</OutputPath>
     <DebugType>portable</DebugType>
