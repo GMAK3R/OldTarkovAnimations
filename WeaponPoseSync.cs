@@ -75,12 +75,19 @@ internal static class WeaponPoseSync
                 // Not a firearm.
             }
 
-            if (_lastSprint != sprint && Time.realtimeSinceStartup >= _nextLog)
+            if (_lastSprint != sprint)
             {
                 _lastSprint = sprint;
-                _nextLog = Time.realtimeSinceStartup + 1f;
 
-                Plugin.LogSource.LogInfo($"[WeaponPose] sprint={sprint}.");
+                // Same as the 4.1 addon: re-push the sprint/aim parameters into the
+                // body and hands graphs when the sprint state changes.
+                WeaponGraphRefresh.Refresh(player);
+
+                if (Time.realtimeSinceStartup >= _nextLog)
+                {
+                    _nextLog = Time.realtimeSinceStartup + 1f;
+                    Plugin.LogSource.LogInfo($"[WeaponPose] sprint={sprint}.");
+                }
             }
         }
         catch (Exception ex)

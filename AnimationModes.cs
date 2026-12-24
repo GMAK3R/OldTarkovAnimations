@@ -1,4 +1,5 @@
 using Comfort.Common;
+using Diz.Resources;
 using EFT;
 using Il2CppInterop.Runtime;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
@@ -20,6 +21,7 @@ internal static class AnimationModes
 
     private static bool? _originalUseBodyFastAnimator;
     private static bool? _originalUseSpiritPlayer;
+    private static bool _loggedVanillaFailure;
     private static float _nextForcedLocalFix;
     private static Player _verifiedLocalPlayer;
     private static Player _attemptedLocalPlayer;
@@ -48,10 +50,67 @@ internal static class AnimationModes
 
     public static void CaptureVanillaController(RuntimeAnimatorController controller)
     {
-        if (controller != null
-            && string.Equals(controller.name, "Player_anim_controller", StringComparison.OrdinalIgnoreCase))
+        if (controller == null
+            || !string.Equals(controller.name, "Player_anim_controller", StringComparison.OrdinalIgnoreCase))
         {
-            VanillaController = controller;
+            return;
+        }
+
+        // Both controllers are called Player_anim_controller; never mistake the old one
+        // for the vanilla one, or turning NostalgiaMode off would keep the old set.
+        if (AnimationBundles.OldController != null
+            && IL2CPP.Il2CppObjectBaseToPtr(controller) == IL2CPP.Il2CppObjectBaseToPtr(AnimationBundles.OldController))
+        {
+            return;
+        }
+
+        VanillaController = controller;
+    }
+
+    /// <summary>
+    /// Returns the game's own player controller. Captured from the animator when possible,
+    /// otherwise fetched from the game's asset system so a NostalgiaMode toggle can always
+    /// switch the players back to vanilla animations.
+    /// </summary>
+    public static RuntimeAnimatorController GetVanillaController()
+    {
+        if (VanillaController != null)
+        {
+            return VanillaController;
+        }
+
+        try
+        {
+            if (!Singleton<IEasyAssets>.Instantiated)
+            {
+                return null;
+            }
+
+            var key = new ResourceKey
+            {
+                path = "assets/content/characters/controllers/player_anim_controller.bundle",
+                rcid = "Player_anim_controller",
+            };
+
+            var controller = EasyAssetsExtensions.GetAsset<RuntimeAnimatorController>(Singleton<IEasyAssets>.Instance, key);
+
+            if (controller != null)
+            {
+                VanillaController = controller;
+                Plugin.LogSource.LogInfo("Captured the vanilla player animator controller from the game assets.");
+            }
+
+            return controller;
+        }
+        catch (Exception ex)
+        {
+            if (!_loggedVanillaFailure)
+            {
+                _loggedVanillaFailure = true;
+                Plugin.LogSource.LogWarning($"Could not read the vanilla animator controller from the game assets: {ex.Message}");
+            }
+
+            return null;
         }
     }
 
@@ -111,7 +170,7 @@ internal static class AnimationModes
             }
 
             var useOld = ShouldUseOld(player);
-            var desired = useOld ? AnimationBundles.OldController : VanillaController;
+            var desired = useOld ? AnimationBundles.OldController : GetVanillaController();
 
             if (desired == null)
             {
@@ -138,6 +197,7 @@ internal static class AnimationModes
             if (refreshState && IsLocalPlayer(player))
             {
                 RebuildMovementStates(player);
+                WeaponGraphRefresh.Refresh(player);
             }
 
             if (Plugin.DiagnosticsLog.Value)
@@ -225,6 +285,7 @@ internal static class AnimationModes
             {
                 _verifiedLocalPlayer = player;
                 _failedStateRebuilds = 0;
+                WeaponGraphRefresh.Refresh(player);
             }
             else if (++_failedStateRebuilds >= 5)
             {
@@ -253,17 +314,19 @@ internal static class AnimationModes
         try
         {
             var animator = player.BodyAnimatorCommon;
+            var vanilla = GetVanillaController();
 
-            if (animator == null || VanillaController == null)
+            if (animator == null || vanilla == null)
             {
                 return;
             }
 
-            animator.runtimeAnimatorController = VanillaController;
+            animator.runtimeAnimatorController = vanilla;
             RebindAnimator(animator, fullRebind: true);
             ResetPlayerAnimatorCaches(player);
             EnsureBaseLayerWeight(animator);
             RebuildMovementStates(player);
+            WeaponGraphRefresh.Refresh(player);
         }
         catch (Exception ex)
         {
