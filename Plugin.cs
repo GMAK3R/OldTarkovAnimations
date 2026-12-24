@@ -22,7 +22,7 @@ public class Plugin : BasePlugin
 
     public const string Name = "Classic Movement - Old Animations";
 
-    public const string Version = "6.1.1";
+    public const string Version = "6.2.0";
 
     public const string ClassicMovementGuid = "com.boogle.classicmovement";
 
@@ -67,8 +67,8 @@ public class Plugin : BasePlugin
         SprintPoseEnabled = Config.Bind(
             "Sprint pose",
             "Enabled",
-            true,
-            "Lower the weapon while sprinting. The old animation controller has no sprint-hands layer, so this is a procedural offset.");
+            false,
+            "Procedural sprint weapon offset, off by default. The authentic sprint pose needs to be authored into the 5.0 weapon prefab controllers; this is only a stand-in.");
 
         SprintPosePitch = Config.Bind(
             "Sprint pose",
@@ -104,7 +104,11 @@ public class Plugin : BasePlugin
 
         Enable(new CreateBodyAnimatorPatch());
         Enable(new SetupAnimatorControllerPatch());
-        Enable(new WeaponSprintPosePatch());
+
+        if (SprintPoseEnabled.Value)
+        {
+            Enable(new WeaponSprintPosePatch());
+        }
 
         AddComponent<SyncBehaviour>();
 
