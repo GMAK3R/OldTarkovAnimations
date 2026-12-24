@@ -1,5 +1,6 @@
 using EFT;
 using EFT.InventoryLogic;
+using EFT.UI.DragAndDrop;
 using HarmonyLib;
 using SPTushonka.Reflection.Patching;
 using System;
@@ -81,6 +82,100 @@ public class GrenadeBackpackPatch : ModulePatch
         if (slot?.ContainedItem is CompoundItem compound)
         {
             containers.Add(compound);
+        }
+    }
+}
+
+/// <summary>
+/// Keeps the quick-slot grenade HUD in step with the patched priority list when a grenade
+/// enters or leaves the inventory mid-raid. The vanilla handlers only add or remove the
+/// single item, so a grenade stored in the backpack would not become the top quick throw.
+/// </summary>
+public class GrenadeQuickSlotAddedPatch : ModulePatch
+{
+    protected override MethodBase GetTargetMethod()
+    {
+        return AccessTools.Method(
+            typeof(FastAccessGrenadeItemView),
+            nameof(FastAccessGrenadeItemView.OnItemAdded),
+            [typeof(AddItemEventArgs)]);
+    }
+
+    [PatchPostfix]
+    private static void Postfix(FastAccessGrenadeItemView __instance, AddItemEventArgs __0)
+    {
+        GrenadeQuickSlotSync.Resync(__instance, __0);
+    }
+}
+
+/// <summary>
+/// The removal half of the quick-slot refresh.
+/// </summary>
+public class GrenadeQuickSlotRemovedPatch : ModulePatch
+{
+    protected override MethodBase GetTargetMethod()
+    {
+        return AccessTools.Method(
+            typeof(FastAccessGrenadeItemView),
+            nameof(FastAccessGrenadeItemView.OnItemRemoved),
+            [typeof(RemoveItemEventArgs)]);
+    }
+
+    [PatchPostfix]
+    private static void Postfix(FastAccessGrenadeItemView __instance, RemoveItemEventArgs __0)
+    {
+        GrenadeQuickSlotSync.Resync(__instance, __0);
+    }
+}
+
+internal static class GrenadeQuickSlotSync
+{
+    private static MethodInfo _setNewTopPriorityGrenade;
+
+    public static void Resync(FastAccessGrenadeItemView view, ItemEventArgs args)
+    {
+        if (!AnimationModes.Enabled || view == null || args == null || args.Status != CommandStatus.Succeed || args.Item is not ThrowWeap)
+        {
+            return;
+        }
+
+        try
+        {
+            var controller = view.InventoryController;
+
+            if (controller == null || controller.ID != args.OwnerId)
+            {
+                return;
+            }
+
+            var sorted = view._sortedGrenadeList;
+
+            if (sorted == null)
+            {
+                return;
+            }
+
+            var priority = InventoryExtension.GetThrowablePriorityGrenadesList(controller);
+
+            if (priority == null)
+            {
+                return;
+            }
+
+            sorted.Clear();
+            sorted.AddRange(priority);
+
+            var top = priority.Count > 0 ? priority[0] : null;
+
+            if (view.TopPriorityGrenade != top)
+            {
+                _setNewTopPriorityGrenade ??= AccessTools.Method(typeof(FastAccessGrenadeItemView), "SetNewTopPriorityGrenade");
+                _setNewTopPriorityGrenade?.Invoke(view, null);
+            }
+        }
+        catch (Exception ex)
+        {
+            ModLog.Warning($"Grenade quick-slot refresh failed: {ex.Message}");
         }
     }
 }
