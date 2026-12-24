@@ -22,7 +22,7 @@ public class Plugin : BasePlugin
 
     public const string Name = "Classic Movement - Old Animations";
 
-    public const string Version = "6.6.0";
+    public const string Version = "6.7.0";
 
     public const string ClassicMovementGuid = "com.boogle.classicmovement";
 
@@ -43,6 +43,7 @@ public class Plugin : BasePlugin
             "NostalgiaMode",
             false,
             "True = 2020-era Tarkov animations for your character. False = the vanilla animation set. "
+            + "Toggle this on or off before a raid; changing it while in raid takes effect next raid. "
             + "Movement itself comes from Classic Movement, so keep NoInertia on for the old movement.");
 
         SyncIntervalSeconds = Config.Bind(
@@ -72,7 +73,7 @@ public class Plugin : BasePlugin
 
         WarnIfClassicMovementKeepsInertia();
 
-        AnimationModes.SetEnabled(NostalgiaMode.Value && AnimationBundles.Loaded, live: false);
+        AnimationModes.SetEnabled(NostalgiaMode.Value && AnimationBundles.Loaded);
 
         Enable(new CreateBodyAnimatorPatch());
         Enable(new SetupAnimatorControllerPatch());
@@ -86,8 +87,9 @@ public class Plugin : BasePlugin
 
         NostalgiaMode.SettingChanged += (_, _) =>
         {
-            AnimationModes.SetEnabled(NostalgiaMode.Value && AnimationBundles.Loaded, live: true);
-            AnimationSync.ForcePublishSelfMode();
+            // The animation set is chosen when the player is created, so a raid that is
+            // already running keeps the set it started with.
+            ModLog.Warning("[NostalgiaMode] Changed in raid; the new value applies next raid.");
         };
 
         if (ModLog.Enabled)

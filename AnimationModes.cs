@@ -27,7 +27,7 @@ internal static class AnimationModes
     private static Player _attemptedLocalPlayer;
     private static int _failedStateRebuilds;
 
-    public static void SetEnabled(bool enabled, bool live)
+    public static void SetEnabled(bool enabled)
     {
         Enabled = enabled && AnimationBundles.Loaded;
 
@@ -42,50 +42,9 @@ internal static class AnimationModes
             RestoreAnimatorSettings();
         }
 
-        if (live)
-        {
-            ApplyToAll(force: true, refreshState: true);
-
-            if (!Enabled)
-            {
-                try
-                {
-                    if (Singleton<GameWorld>.Instantiated)
-                    {
-                        var player = Singleton<GameWorld>.Instance.MainPlayer;
-
-                        // The old set leaves the hands animator in the patrol pose. Nothing
-                        // in the vanilla sprint path clears it, so the gun keeps the lowered
-                        // pose until the state is reset here.
-                        try
-                        {
-                            player?.MovementContext?.SetPatrol(false);
-                        }
-                        catch
-                        {
-                            // SetPatrol is optional on stubs.
-                        }
-
-                        // 4.1 re-created the local hands controller when switching back to
-                        // vanilla, because the weapon/arms graph keeps the old state otherwise.
-                        HandsReequip.Request(player);
-                        ClearStaleAimingLimit(player);
-                    }
-                }
-                catch
-                {
-                    // No local player in the menu.
-                }
-            }
-
-            // The sprint cache belongs to the set that was just replaced; the next tick has
-            // to push the current sprint/aim state into whichever graph is active now.
-            WeaponPoseSync.ResetState();
-        }
-
         if (ModLog.Enabled)
         {
-            ModLog.Info($"[NostalgiaMode] {(Enabled ? "ENABLED" : "DISABLED")}{(live ? ", swapped live player controllers." : string.Empty)}");
+            ModLog.Info($"[NostalgiaMode] {(Enabled ? "ENABLED" : "DISABLED")}");
         }
     }
 
@@ -189,7 +148,7 @@ internal static class AnimationModes
     /// <paramref name="fullRebind"/> runs the Unity Animator rebind; at creation the
     /// animator is built from scratch anyway and rebinding it there is harmful.
     /// </summary>
-    public static void Apply(Player player, bool force = false, bool refreshState = false, bool fullRebind = true)
+    public static void Apply(Player player, bool force = false, bool fullRebind = true)
     {
         if (player == null)
         {
@@ -241,13 +200,6 @@ internal static class AnimationModes
                 EnsureBaseLayerWeight(animator);
             }
 
-            if (refreshState && IsLocalPlayer(player))
-            {
-                RebuildMovementStates(player);
-                WeaponGraphRefresh.Refresh(player);
-                ClearStaleAimingLimit(player);
-            }
-
             if (ModLog.Enabled)
             {
                 ModLog.Info(
@@ -257,14 +209,6 @@ internal static class AnimationModes
         catch (Exception ex)
         {
             ModLog.Warning($"Could not apply the animation controller: {ex.Message}");
-        }
-    }
-
-    public static void ApplyToAll(bool force, bool refreshState = false, bool fullRebind = true)
-    {
-        foreach (var player in GetPlayers())
-        {
-            Apply(player, force, refreshState && IsLocalPlayer(player), fullRebind);
         }
     }
 
@@ -686,53 +630,6 @@ internal static class AnimationModes
         }
     }
 
-    /// <summary>
-    /// The 4.1 addon's ClearStaleAimingSlowdown: the aiming speed limit can survive the
-    /// swap and keeps the character slow while the weapon is down. It only gets cleared
-    /// when the player is really not aiming.
-    /// </summary>
-    internal static void ClearStaleAimingLimit(Player player)
-    {
-        try
-        {
-            var movementContext = player?.MovementContext;
-            var limits = movementContext?._speedLimits;
-
-            if (limits == null || !limits.ContainsKey(Player.ESpeedLimit.Aiming) || IsAiming(player))
-            {
-                return;
-            }
-
-            movementContext.RemoveStateSpeedLimit(Player.ESpeedLimit.Aiming);
-            ModLog.Info("[Aim] Cleared the stale aiming speed limit.");
-        }
-        catch (Exception ex)
-        {
-            ModLog.Warning($"Could not clear the aiming speed limit: {ex.Message}");
-        }
-    }
-
-    private static bool IsAiming(Player player)
-    {
-        try
-        {
-            var hands = player.HandsController;
-
-            if (hands != null && hands.IsAiming)
-            {
-                return true;
-            }
-
-            var weaponAnimation = player.ProceduralWeaponAnimation;
-
-            return weaponAnimation != null && weaponAnimation.IsAiming;
-        }
-        catch
-        {
-            return false;
-        }
-    }
-
     private static bool IsLocalPlayer(Player player)
     {
         try
@@ -774,48 +671,6 @@ internal static class AnimationModes
         {
             return false;
         }
-    }
-
-    private static List<Player> GetPlayers()
-    {
-        var players = new List<Player>();
-
-        try
-        {
-            if (Singleton<GameWorld>.Instantiated)
-            {
-                foreach (var player in Singleton<GameWorld>.Instance.AllAlivePlayersList)
-                {
-                    if (player != null)
-                    {
-                        players.Add(player);
-                    }
-                }
-
-                return players;
-            }
-        }
-        catch
-        {
-            // Fall through to the scene scan.
-        }
-
-        try
-        {
-            foreach (var asset in Resources.FindObjectsOfTypeAll(Il2CppType.Of<Player>()))
-            {
-                if (asset != null && asset is Player player)
-                {
-                    players.Add(player);
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            ModLog.Warning($"Could not list the players in the scene: {ex.Message}");
-        }
-
-        return players;
     }
 
     private static string PlayerLabel(Player player)

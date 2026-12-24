@@ -11,10 +11,9 @@ This is the addon to [Classic Movement](https://github.com/TheBoogle/ClassicMove
 * Turns off `UseBodyFastAnimator` and `UseSpiritPlayer` while the old set is active, because a fast animator graph cannot be swapped at runtime.
 * Restores the pre-12.12 recoil while the old set is active: the 12.10 up/back ratios with the 1.864 first-shot boost. With `NostalgiaMode` off the vanilla recoil runs untouched.
 * Restores the old quick throw: the priority list also reads grenades from the backpack, tactical vest, pockets and secure container, the quick-slot HUD follows that list when grenades are picked up or dropped, and flashbangs use the 4.1 throw offset. Off = the vanilla handlers.
+* Brings back the 4.1 quick throw key: press **G** to throw the top priority grenade (backpack included) without switching weapons. Same key the 4.1 addon used.
 
-`NostalgiaMode` flips all of it live in raid: body animator, recoil and grenades. Off always means the vanilla behaviour.
-
-Flipping the toggle in raid follows the 4.1 sequence: the body animator is rebound and its caches reset, the patrol pose is cleared, the stale aiming speed limit is dropped, and switching back to vanilla re-creates the hands controller, re-attaches the firearm animation data and refreshes the weapon graph after the weapon is back in the hands.
+`NostalgiaMode` is chosen when the player is created. Turn it on or off **before a raid**; changing it while in raid only logs that the new value applies next raid. Remote players still follow the Fika sync.
 
 The movement itself still comes from Classic Movement. Set `NoInertia` to `true` in `SPT_Runtime/user/mods/ClassicMovementServer/Config/settings.jsonc`; the old animations are made for the old movement states.
 
@@ -44,11 +43,11 @@ The bundles are the same ones the 4.1.6 release ships. They are 2018.4 asset bun
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `General/NostalgiaMode` | `false` | Use the old animation set for your character. Turn it on to use this addon. |
+| `General/NostalgiaMode` | `false` | Use the old animation set for your character. Turn it on to use this addon. Toggle before a raid; it does not change mid-raid. |
 | `Fika/SyncIntervalSeconds` | `60` | How often a client publishes its animation set and reads the others'. |
 | `Debug/DiagnosticsLog` | `true` | Every line this addon writes, controller swaps and sync included, is gated by this. |
 
-`NostalgiaMode` can be flipped in game with Configuration Manager. The remote players update on the next sync tick; your own body is swapped immediately, but for a clean look enter the next raid.
+`NostalgiaMode` can be changed in game with Configuration Manager, but it only takes effect when the next raid loads. Flipping it in raid leaves the current raid on the set it started with.
 
 ## Troubleshooting
 
@@ -56,7 +55,8 @@ The bundles are the same ones the 4.1.6 release ships. They are 2018.4 asset bun
 * **The character cannot move with the old animation set on (old text).** The movement states have to be rebuilt from the swapped animator's state behaviours (the 4.1 addon did this too). 6.0.1 rebuilds them on spawn and after any controller change; if that fails, it reverts the local player to the vanilla controller instead of leaving them stuck. Check `BepInEx/LogOutput.log` for `[NostalgiaMode]` lines.
 * **`Could not rebuild the movement states from the old animator`.** The 2018 animation bundles did not bind on Unity 6. Rebuild them with Unity `6000.5.7f1`; until then the addon falls back to vanilla animations for that raid.
 * **Recoil or quick throw looks vanilla with the old set on.** Both follow `NostalgiaMode`; check the `[NostalgiaMode] ENABLED` line in the log. If the recoil patch failed to bind, the log has `Recoil patch failed`.
-* **The weapon animates oddly after toggling back to vanilla.** Fixed in 6.6.0: the 4.1 routine waits for the re-equipped firearm controller and re-attaches the procedural weapon animation's firearm data before refreshing the weapon graph, and the patrol pose is cleared on switch-off. Before that the graph was refreshed while the hands were still empty, which left the hold poses wrong.
+* **Quick throw does nothing.** It runs only with `NostalgiaMode` on, while you are alive, standing still (not sprinting), not already throwing, and it needs a grenade in the pockets, rig, secure container or backpack. Press `G`. Failures log `[Grenade] ...` lines when `Debug/DiagnosticsLog` is on.
+* **The weapon looks wrong after changing `NostalgiaMode`.** The value is read at player creation, so leave the raid and re-enter; the current raid keeps the set it started with.
 * **Co-op players still look vanilla.** The other clients need this addon and the sync server. The client publishes every `Fika/SyncIntervalSeconds` (60 s by default).
 
 ## Building

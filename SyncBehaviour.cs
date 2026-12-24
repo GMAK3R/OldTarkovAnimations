@@ -20,6 +20,9 @@ public class SyncBehaviour : MonoBehaviour
 
     private void Update()
     {
+        // The quick throw key is read every frame; a 0.35 s poll misses key presses.
+        QuickThrow.Tick();
+
         var now = Time.realtimeSinceStartup;
 
         if (now < _nextTick)
@@ -32,7 +35,6 @@ public class SyncBehaviour : MonoBehaviour
         try
         {
             AnimationModes.EnsureLocalPlayerController();
-            HandsReequip.Tick();
             AnimationSync.Tick();
             WeaponPoseSync.Tick();
             MovementDiagnostics.Tick();
