@@ -47,6 +47,22 @@ internal static class AnimationModes
         }
     }
 
+    private static bool HasOldController(IAnimator animator)
+    {
+        try
+        {
+            var current = animator?.runtimeAnimatorController;
+
+            return current != null
+                && AnimationBundles.OldController != null
+                && IL2CPP.Il2CppObjectBaseToPtr(current) == IL2CPP.Il2CppObjectBaseToPtr(AnimationBundles.OldController);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
     public static void CaptureVanillaController(RuntimeAnimatorController controller)
     {
         if (controller == null
@@ -185,6 +201,14 @@ internal static class AnimationModes
             }
 
             var useOld = ShouldUseOld(player);
+
+            // Nothing to undo: the player is already on the game's own controller, so leave
+            // it alone. Swapping in a cached vanilla controller only to rebind it was an
+            // unnecessary rebind, and it is what made vanilla players look touched.
+            if (!useOld && !HasOldController(animator))
+            {
+                return;
+            }
 
             var desired = useOld ? AnimationBundles.OldController : GetVanillaController();
 
