@@ -24,9 +24,9 @@ public class CreateBodyAnimatorPatch : ModulePatch
     {
         try
         {
-            // Remote players can use the old set even when the local player does not,
-            // so classic animator mode is needed whenever either side may use it.
-            if (AnimationModes.Enabled || AnimationSync.FikaPresent)
+            // Only the old set needs the classic animator path. With the toggle off this
+            // must do nothing at all, or vanilla players get a different animator setup.
+            if (AnimationModes.Enabled)
             {
                 AnimationModes.ForceClassicBodyAnimator();
             }
@@ -78,13 +78,12 @@ public class SetupAnimatorControllerPatch : ModulePatch
                 return;
             }
 
+            // Only replace what the game created when the old set is wanted. Writing the
+            // cached vanilla controller back over the freshly created one was harmless in
+            // theory and wrong in practice: leave the game's own controller alone.
             if (AnimationModes.ShouldUseOld(__instance) && AnimationBundles.OldController is not null)
             {
                 __instance._createdRuntimeAnimatorController = AnimationBundles.OldController;
-            }
-            else if (AnimationModes.VanillaController is not null)
-            {
-                __instance._createdRuntimeAnimatorController = AnimationModes.VanillaController;
             }
 
             // The body animator may already exist when this runs, so make sure the live
